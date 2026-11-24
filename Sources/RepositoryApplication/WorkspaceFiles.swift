@@ -59,13 +59,14 @@ public struct WorkspaceSystemPreviewIdentity: Sendable, Hashable {
     }
 }
 
-/// 可交给 macOS Quick Look 的常见办公文档类型。
+/// 可交给 macOS Quick Look 的常见办公文档类型，以及由界面原生预览的图片。
 /// 具体渲染能力仍由系统已安装的 Quick Look 组件决定，应用不解析 Office/PDF 二进制内容。
 public enum WorkspaceDocumentPreviewKind: String, Sendable, Hashable {
     case pdf
     case word
     case presentation
     case spreadsheet
+    case image
 
     public init?(path: String) {
         switch (path as NSString).pathExtension.lowercased() {
@@ -73,6 +74,7 @@ public enum WorkspaceDocumentPreviewKind: String, Sendable, Hashable {
         case "doc", "docx": self = .word
         case "ppt", "pptx": self = .presentation
         case "xls", "xlsx": self = .spreadsheet
+        case "png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "tiff", "tif", "bmp", "ico", "svg": self = .image
         default: return nil
         }
     }

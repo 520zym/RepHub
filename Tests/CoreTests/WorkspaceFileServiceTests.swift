@@ -107,6 +107,17 @@ struct WorkspaceFileServiceTests {
         #expect(link.documentKind == nil)
     }
 
+    @Test("图片返回已校验的预览地址与图像类型")
+    func providesImagePreviewDescriptor() async throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        try fixture.write(Data([0x89, 0x50, 0x4E, 0x47]), path: "assets/logo.png")
+        let preview = try await WorkspaceFileService().preview(in: fixture.root, path: "assets/logo.png")
+        #expect(preview.documentKind == .image)
+        #expect(preview.systemPreviewURL == fixture.root.appendingPathComponent("assets/logo.png").standardizedFileURL)
+        #expect(preview.systemPreviewIdentity != nil)
+    }
+
     @Test("过大的文档不会交给系统预览")
     func rejectsOversizedSystemPreview() async throws {
         let fixture = try Fixture()

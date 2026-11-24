@@ -15,6 +15,7 @@ public struct DiffView: View {
     @State private var isPreparingDiff = false
     @State private var addedLineCount = 0
     @State private var removedLineCount = 0
+    @State private var markdownRendered = true
     private let focusLine: Int?
     private let focusToken: UUID?
 
@@ -47,7 +48,7 @@ public struct DiffView: View {
     @ViewBuilder
     private func content(appPalette: AppPalette, codePalette: CodePalette) -> some View {
         if let preview = model.filePreview {
-            filePreviewContent(preview, palette: codePalette)
+            filePreviewContent(preview, palette: codePalette, appPalette: appPalette)
         } else if let patch = model.patch, !patch.text.isEmpty {
             if preparedSource == patch.text, preparedPath == model.selectedPath, let preparedDiff {
                 switch preparedDiff.content {
@@ -139,6 +140,11 @@ public struct DiffView: View {
             if (!isDocumentSelection && model.filePreview?.isTruncated == true) || model.patch?.isTruncated == true {
                 Label("内容已截断", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(appPalette.warning)
             }
+            if isMarkdownFile, model.filePreview?.text != nil {
+                WorkbenchSegmentedPicker(title: "Markdown 视图", selection: $markdownRendered,
+                    options: [.init(true, "渲染"), .init(false, "原文")], palette: appPalette, compact: true)
+                    .frame(width: 120)
+            }
             if model.filePreview == nil && !isDocumentSelection {
                 WorkbenchSegmentedPicker(title: "差异布局", selection: $presentation,
                     options: [.init(.sideBySide, "并排"), .init(.unified, "统一")], palette: appPalette, compact: true)
@@ -164,6 +170,11 @@ public struct DiffView: View {
 
     private var isDocumentSelection: Bool {
         model.selectedPath.flatMap(WorkspaceDocumentPreviewKind.init(path:)) != nil
+    }
+
+    private var isMarkdownFile: Bool {
+        guard let path = model.selectedPath else { return false }
+        return ["md", "markdown"].contains((path as NSString).pathExtension.lowercased())
     }
 
     @MainActor
@@ -216,8 +227,11 @@ public struct DiffView: View {
     }
 
     @ViewBuilder
-    private func filePreviewContent(_ preview: WorkspaceFilePreview, palette: CodePalette) -> some View {
+    private func filePreviewContent(_ preview: WorkspaceFilePreview, palette: CodePalette, appPalette: AppPalette) -> some View {
         if let kind = preview.documentKind {
+            if kind == .image {
+                imagePreviewContent(preview, palette: palette)
+            } else {
             VStack(spacing: 0) {
                 Label("此类文档暂不支持内容差异比较。\(preview.revisionID.map { "当前查看节点 \(String($0.prefix(8))) 的文件内容。" } ?? "当前查看工作区文件内容。")", systemImage: "info.circle")
                     .font(.system(size: 12))
@@ -251,6 +265,7 @@ public struct DiffView: View {
                 }
             }
             .background(palette.background)
+            }
         } else if let text = preview.text {
             VStack(spacing: 0) {
                 if let message = preview.message, !message.isEmpty {
@@ -262,8 +277,18 @@ public struct DiffView: View {
                         .padding(.vertical, 7)
                         .background(palette.secondary.opacity(0.06))
                 }
-                LocalFilePreviewView(text: text, palette: palette, language: SyntaxHighlighting.language(for: model.selectedPath))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if isMarkdownFile && markdownRendered {
+                    // 渲染视图复用提交说明阅读器：标题、清单、代码围栏与行内强调；未识别内容保留原文。
+                    ScrollView {
+                        RevisionMessageView(message: text, palette: appPalette)
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .background(appPalette.background)
+                } else {
+                    LocalFilePreviewView(text: text, palette: palette, language: SyntaxHighlighting.language(for: model.selectedPath))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .background(palette.background)
         } else {
@@ -275,6 +300,31 @@ public struct DiffView: View {
             .foregroundStyle(palette.secondary)
             .background(palette.background)
         }
+    }
+
+    @ViewBuilder
+    private func imagePreviewContent(_ preview: WorkspaceFilePreview, palette: CodePalette) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: "photo")
+                Text("图片预览")
+                Text("只读 · 不比较差异")
+                    .foregroundStyle(palette.secondary)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(palette.foreground)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(palette.secondary.opacity(0.06))
+            if let url = preview.systemPreviewURL {
+                ImageFilePreviewView(url: url, identity: preview.systemPreviewIdentity, palette: palette)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ContentUnavailableView("暂时无法预览图片", systemImage: "photo", description: Text(preview.message ?? "文件过大或不可读。"))
+                    .foregroundStyle(palette.secondary)
+            }
+        }
+        .background(palette.background)
     }
 
     private func binaryState(_ text: String, palette: AppPalette) -> some View {

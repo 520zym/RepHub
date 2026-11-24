@@ -105,6 +105,7 @@ extension WorkspaceDocumentPreviewKind {
         case .word: return "Word 文档预览"
         case .presentation: return "演示文稿预览"
         case .spreadsheet: return "电子表格预览"
+        case .image: return "图片预览"
         }
     }
 }
