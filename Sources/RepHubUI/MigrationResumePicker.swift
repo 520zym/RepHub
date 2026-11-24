@@ -21,7 +21,8 @@ struct MigrationResumePicker: View {
                         .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
                 }
                 Spacer()
-                Button(action: dismiss) { Image(systemName: "xmark") }.buttonStyle(.plain)
+                Button(action: dismiss) { Image(systemName: "xmark").frame(width: 28, height: 28).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).accessibilityLabel("关闭继续迁移选择").help("关闭")
             }
             if records.isEmpty {
                 ContentUnavailableView("未找到已登记的迁移", systemImage: "tray", description: Text("仍可手动选择之前的保留目录或 checkpoint.json。"))

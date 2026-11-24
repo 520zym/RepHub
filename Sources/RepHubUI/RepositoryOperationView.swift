@@ -185,6 +185,7 @@ struct RepositoryOperationView: View {
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
+                    .help(result.summary)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
@@ -220,7 +221,7 @@ struct RepositoryOperationView: View {
                                         HStack(spacing: 8) {
                                             Text(file.kind.symbol).font(.system(size: 11, weight: .semibold, design: .monospaced))
                                                 .foregroundStyle(file.kind == .deleted || file.kind == .conflicted ? palette.removed : palette.accent)
-                                            Text(file.path).lineLimit(1).truncationMode(.middle)
+                                            Text(file.path).lineLimit(1).truncationMode(.middle).help(file.path)
                                         }
                                         .font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
                                     }

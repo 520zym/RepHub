@@ -598,7 +598,7 @@ struct RepositoryAcquisitionView: View {
 
     private func note(_ text: String) -> some View {
         Text(text).font(.system(size: 11)).foregroundStyle(palette.secondaryText)
-            .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
@@ -623,7 +623,7 @@ struct RepositoryAcquisitionView: View {
             if !details.isEmpty { Text(details).font(.system(size: 11)).foregroundStyle(palette.secondaryText).fixedSize(horizontal: false, vertical: true) }
             if let partial { Text("保留位置：\(partial.path)").font(.system(size: 11, design: .monospaced)).foregroundStyle(palette.secondaryText).textSelection(.enabled) }
         }
-        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 

@@ -113,6 +113,7 @@ public struct WorkbenchSegmentedPicker<Value: Hashable>: View {
                 } label: {
                     Text(option.title)
                         .font(.system(size: compact ? 12 : 13, weight: isSelected ? .semibold : .medium))
+                        .lineLimit(1)
                         .foregroundStyle(isSelected ? palette.primaryText : palette.secondaryText)
                         .frame(maxWidth: .infinity)
                         .frame(height: compact ? 24 : 28)
