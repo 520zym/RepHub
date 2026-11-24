@@ -16,7 +16,8 @@ struct HistoryWorkspaceView: View {
     @State private var revisionFilter = HistoryFilter()
 
     var body: some View {
-        let palette = appearance.palette(for: appearance.preferredColorScheme ?? systemColorScheme)
+        let colorScheme = appearance.preferredColorScheme ?? systemColorScheme
+        let palette = appearance.palette(for: colorScheme)
         VStack(spacing: 0) {
             if let path = model.historyFilePath {
                 HistoryFileHistoryScopeBar(
@@ -29,7 +30,7 @@ struct HistoryWorkspaceView: View {
                 .padding(.horizontal, WorkbenchLayout.pageInset)
                 .padding(.top, WorkbenchLayout.pageInset)
             }
-            historyContent(palette: palette)
+            historyContent(palette: palette, isDark: colorScheme == .dark)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.background)
@@ -52,7 +53,7 @@ struct HistoryWorkspaceView: View {
     }
 
     @ViewBuilder
-    private func historyContent(palette: AppPalette) -> some View {
+    private func historyContent(palette: AppPalette, isDark: Bool) -> some View {
         // 历史页面保持三段明确的阅读节奏：提交列表、提交概览、代码差异。
         // 区域之间以暖灰留白区分，不依赖分割线。
         SoftHorizontalSplit(
@@ -61,7 +62,7 @@ struct HistoryWorkspaceView: View {
             flexibleMinimum: showAsMainView ? 500 : 320,
             storageKey: showAsMainView ? "history.reader.revisions.soft-v2" : "history.compact.revisions.soft-v2"
         ) {
-            revisionTable(palette: palette)
+            revisionTable(palette: palette, isDark: isDark)
                 .background(palette.surface, in: RoundedRectangle(cornerRadius: WorkbenchLayout.cornerRadius, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: WorkbenchLayout.cornerRadius, style: .continuous))
                 .padding(.trailing, WorkbenchLayout.sectionGap / 2)
@@ -94,7 +95,7 @@ struct HistoryWorkspaceView: View {
         revisionFilter.filtered(model.historyRevisions, search: revisionSearch)
     }
 
-    private func revisionTable(palette: AppPalette) -> some View {
+    private func revisionTable(palette: AppPalette, isDark: Bool) -> some View {
         VStack(spacing: 0) {
         if let revision = model.inspectedRevision {
             HStack {
@@ -134,7 +135,8 @@ struct HistoryWorkspaceView: View {
             loadMoreError: model.historyPageError,
             loadMore: model.loadMoreHistory,
             cancelLoadMore: model.cancelLoadingMoreHistory,
-            palette: palette
+            palette: palette,
+            isDark: isDark
         )
         }
     }
@@ -463,23 +465,35 @@ private struct HistoryRevisionTable: View {
     let cancelLoadMore: () -> Void
     let palette: AppPalette
 
+    let isDark: Bool
+
     @State private var isNearHistoryEnd = false
     @State private var isFilterPopoverPresented = false
     @State private var isBranchNavigatorExpanded = false
     @State private var graphRows: [GitGraphLayout.Row] = []
     @State private var graphSource: [Revision] = []
     @State private var graphFirstLane = 0
+    // 缓存轨道总数与每提交的颜色令牌：搜索／筛选切换时图列宽度不塌缩，降级圆点仍带轨道色。
+    @State private var graphTotalLanes = 1
+    @State private var graphColorByRevision: [String: Int] = [:]
+
+    private var headRevisionID: String? { snapshot?.branches.first(where: { $0.isCurrent })?.revisionID }
+
+    private struct GraphTaskID: Hashable {
+        let revisions: [Revision]
+        let headID: String?
+        let enabled: Bool
+    }
 
     var body: some View {
         GeometryReader { proxy in
             // 翻页追加时保留已有行的布局，后台准备新页不会令摘要列先缩回再展开。
             let currentGraph = revisions.starts(with: graphSource) ? graphRows : []
             let viewport = HistoryGraphViewport(
-                totalLanes: drawsGraphConnections ? (currentGraph.map(\.laneCount).max() ?? 1) : 1,
+                totalLanes: max(graphTotalLanes, currentGraph.map(\.laneCount).max() ?? 1),
                 availableWidth: proxy.size.width, requestedFirstLane: graphFirstLane
             )
             let compactMetadata = proxy.size.width < 360
-            let rowHeight: CGFloat = compactMetadata ? 94 : 78
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("提交历史")
@@ -573,18 +587,22 @@ private struct HistoryRevisionTable: View {
                 } else {
                     List(selection: $selectedRevisionID) {
                         ForEach(Array(revisions.enumerated()), id: \.element.id) { index, revision in
-                            HStack(spacing: 8) {
+                            HStack(alignment: .top, spacing: 8) {
                                 if supportsGraph, currentGraph.indices.contains(index) {
                                     HistoryGraphCell(
                                         row: currentGraph[index],
-                                        accent: palette.accent,
+                                        palette: palette,
+                                        isDark: isDark,
                                         viewport: viewport,
-                                        height: rowHeight,
+                                        rowBackground: selectedRevisionID == revision.id ? palette.selection : palette.surface,
+                                        isSelected: selectedRevisionID == revision.id,
                                         drawsConnections: drawsGraphConnections
                                     )
                                 } else if supportsGraph {
-                                    Circle().fill(drawsGraphConnections ? .clear : palette.accent)
-                                        .frame(width: 7, height: 7)
+                                    // 布局尚未就绪或筛选降级：仍按缓存的轨道身份着色，不再闪回统一 accent。
+                                    Circle().fill(GraphLanePalette.color(graphColorByRevision[revision.id] ?? 0, isDark: isDark))
+                                        .frame(width: 8.4, height: 8.4)
+                                        .padding(.top, 14.3)
                                         .frame(width: viewport.width, alignment: .leading)
                                 }
                                 VStack(alignment: .leading, spacing: 8) {
@@ -601,14 +619,15 @@ private struct HistoryRevisionTable: View {
                                     }
                                     revisionMetadata(revision, compact: compactMetadata)
                                 }
+                                .padding(.top, 10)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(height: rowHeight, alignment: .center)
+                            .frame(minHeight: compactMetadata ? 92 : 76, alignment: .top)
                             .tag(Optional(revision.id))
                             .contentShape(Rectangle())
                             .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
                             .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
+                            .listRowBackground(selectedRevisionID == revision.id ? palette.selection : Color.clear)
                             .contextMenu {
                                 Button("复制完整\(usesGitIdentifiers ? "哈希" : "修订号")") {
                                     copyRevisionID(revision.id)
@@ -637,11 +656,12 @@ private struct HistoryRevisionTable: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.surface)
-        .task(id: supportsGraph && drawsGraphConnections ? revisions : []) {
+        .task(id: GraphTaskID(revisions: revisions, headID: headRevisionID, enabled: supportsGraph && drawsGraphConnections)) {
             guard supportsGraph, drawsGraphConnections else { graphRows = []; graphSource = []; return }
             let source = revisions
+            let headID = headRevisionID
             let computation = Task.detached(priority: .userInitiated) {
-                GitGraphLayout.rows(for: source, isCancelled: { Task.isCancelled })
+                GitGraphLayout.rows(for: source, headID: headID, isCancelled: { Task.isCancelled })
             }
             let rows = await withTaskCancellationHandler {
                 await computation.value
@@ -651,6 +671,10 @@ private struct HistoryRevisionTable: View {
             guard !Task.isCancelled else { return }
             graphRows = rows
             graphSource = source
+            graphTotalLanes = rows.map(\.laneCount).max() ?? 1
+            var colors: [String: Int] = [:]
+            for (revision, row) in zip(source, rows) { colors[revision.id] = row.currentColor }
+            graphColorByRevision = colors
         }
         .onChange(of: selectedReference) { _, _ in graphFirstLane = 0 }
         .onChange(of: selectedBindingID) { _, _ in graphFirstLane = 0 }
@@ -661,7 +685,7 @@ private struct HistoryRevisionTable: View {
         HStack(spacing: 7) {
             Text("分支图").font(.system(size: 11, weight: .medium))
             Button { graphFirstLane = max(0, viewport.firstLane - viewport.visibleLanes) } label: {
-                Image(systemName: "chevron.left").frame(width: 20, height: 22)
+                Image(systemName: "chevron.left").frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
             .disabled(viewport.firstLane == 0)
@@ -670,7 +694,7 @@ private struct HistoryRevisionTable: View {
                 .font(.system(size: 10, design: .monospaced)).monospacedDigit()
                 .help("当前可见轨道；左右切换不会改变提交记录或分支筛选。")
             Button { graphFirstLane = min(viewport.maximumFirstLane, viewport.firstLane + viewport.visibleLanes) } label: {
-                Image(systemName: "chevron.right").frame(width: 20, height: 22)
+                Image(systemName: "chevron.right").frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
             .disabled(viewport.firstLane == viewport.maximumFirstLane)
@@ -686,9 +710,10 @@ private struct HistoryRevisionTable: View {
     private func revisionMetadata(_ revision: Revision, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
+                referenceCapsules(revision.references, limit: compact ? 1 : 2)
                 Text(revision.author).lineLimit(1).truncationMode(.tail)
-                Text("·")
                 if !compact {
+                    Text("·")
                     Text(revision.date.formatted(date: .numeric, time: .shortened)).lineLimit(1).fixedSize()
                     Text("·")
                 }
@@ -701,6 +726,39 @@ private struct HistoryRevisionTable: View {
         .font(.system(size: 12))
         .foregroundStyle(palette.secondaryText)
         .help("\(revision.author) · \(revision.date.formatted()) · \(revision.id)")
+    }
+
+    /// 分支／标签事实进入列表行：中性底 + 翡翠图标，颜色不随轨道色；最多显示 limit 个，其余折叠为 +N。
+    @ViewBuilder private func referenceCapsules(_ references: [String], limit: Int) -> some View {
+        if !references.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(Array(references.prefix(limit)), id: \.self) { reference in
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.triangle.branch")
+                            .font(.system(size: 8.5))
+                            .foregroundStyle(palette.accent)
+                        Text(reference)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(palette.secondaryText)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    .padding(.horizontal, 6)
+                    .frame(height: 18)
+                    .frame(maxWidth: 110)
+                    .background(palette.text.opacity(0.05), in: Capsule())
+                }
+                if references.count > limit {
+                    Text("+\(references.count - limit)")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(palette.secondaryText)
+                        .padding(.horizontal, 6)
+                        .frame(height: 18)
+                        .background(palette.text.opacity(0.05), in: Capsule())
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .help(references.joined(separator: "\n"))
+        }
     }
 
     private func loadMoreIfNearEnd() {
@@ -1437,50 +1495,93 @@ private struct RevisionSyncBadge: View {
     }
 }
 
+/// 克制线稿（设计稿 §3.2／§3.3）：线退到背景、点承担类型、颜色代表轨道身份。
+/// 节点对齐摘要首行（nodeY = 顶部留白 10 + 首行半高 8.5）；边在行边界处切线竖直。
 private struct HistoryGraphCell: View {
     let row: GitGraphLayout.Row
-    let accent: Color
+    let palette: AppPalette
+    let isDark: Bool
     let viewport: HistoryGraphViewport
-    let height: CGFloat
+    let rowBackground: Color
+    let isSelected: Bool
     let drawsConnections: Bool
+
+    private static let nodeY: CGFloat = 18.5
+
     var body: some View {
         Canvas { context, size in
             let centerX = drawsConnections ? viewport.x(for: row.currentLane) : HistoryGraphViewport.inset
-            if drawsConnections { for lane in row.passThrough {
+            let center = CGPoint(x: centerX, y: Self.nodeY)
+            let currentColor = GraphLanePalette.color(row.currentColor, isDark: isDark)
+            let passOpacity = isDark ? 0.42 : 0.38
+            let activeOpacity = isDark ? 0.58 : 0.52
+            let passStyle = StrokeStyle(lineWidth: 1.5, lineCap: .round)
+            let activeStyle = StrokeStyle(lineWidth: 2, lineCap: .round)
+
+            func curve(from start: CGPoint, to end: CGPoint) -> Path {
                 var path = Path()
-                path.move(to: CGPoint(x: viewport.x(for: lane.source), y: 0))
-                path.addLine(to: CGPoint(x: viewport.x(for: lane.target), y: size.height))
-                context.stroke(path, with: .color(color(for: lane.source).opacity(0.52)), lineWidth: 1.3)
-            } }
-            if drawsConnections && row.hasIncomingCurrent {
-                var path = Path(); path.move(to: CGPoint(x: centerX, y: 0)); path.addLine(to: CGPoint(x: centerX, y: size.height / 2))
-                context.stroke(path, with: .color(accent.opacity(0.6)), lineWidth: 1.3)
+                let dy = end.y - start.y
+                path.move(to: start)
+                path.addCurve(to: end,
+                              control1: CGPoint(x: start.x, y: start.y + dy * 0.5),
+                              control2: CGPoint(x: end.x, y: end.y - dy * 0.5))
+                return path
             }
-            if drawsConnections { for lane in row.parentLanes {
-                var path = Path(); path.move(to: CGPoint(x: centerX, y: size.height / 2)); path.addLine(to: CGPoint(x: viewport.x(for: lane), y: size.height))
-                context.stroke(path, with: .color(color(for: lane).opacity(0.7)), lineWidth: 1.3)
-            } }
-            context.fill(Path(ellipseIn: CGRect(x: centerX - 3.5, y: size.height / 2 - 3.5, width: 7, height: 7)), with: .color(color(for: row.currentLane)))
+
+            // 先画所有边，再画节点；节点光晕遮住穿过的线。
+            if drawsConnections {
+                for (index, lane) in row.passThrough.enumerated() {
+                    let color = GraphLanePalette.color(row.passThroughColors[index], isDark: isDark)
+                    context.stroke(curve(from: CGPoint(x: viewport.x(for: lane.source), y: 0),
+                                         to: CGPoint(x: viewport.x(for: lane.target), y: size.height)),
+                                   with: .color(color.opacity(passOpacity)), style: passStyle)
+                }
+                if row.hasIncomingCurrent {
+                    context.stroke(curve(from: CGPoint(x: centerX, y: 0), to: center),
+                                   with: .color(currentColor.opacity(activeOpacity)), style: activeStyle)
+                }
+                for (index, lane) in row.parentLanes.enumerated() {
+                    let color = GraphLanePalette.color(row.parentColors[index], isDark: isDark)
+                    context.stroke(curve(from: center, to: CGPoint(x: viewport.x(for: lane), y: size.height)),
+                                   with: .color(color.opacity(activeOpacity)), style: activeStyle)
+                }
+            }
+
+            context.fill(Path(ellipseIn: CGRect(x: center.x - 7, y: center.y - 7, width: 14, height: 14)),
+                         with: .color(rowBackground))
+            if row.isMerge {
+                let rect = CGRect(x: center.x - 4.5, y: center.y - 4.5, width: 9, height: 9)
+                context.fill(Path(ellipseIn: rect), with: .color(rowBackground))
+                context.stroke(Path(ellipseIn: rect), with: .color(currentColor), lineWidth: 2)
+            } else {
+                context.fill(Path(ellipseIn: CGRect(x: center.x - 4.2, y: center.y - 4.2, width: 8.4, height: 8.4)),
+                             with: .color(currentColor))
+            }
+            if row.isHead {
+                // HEAD 与选中同时出现时只画 HEAD 外环，不叠两层同心环。
+                context.stroke(Path(ellipseIn: CGRect(x: center.x - 8.4, y: center.y - 8.4, width: 16.8, height: 16.8)),
+                               with: .color(currentColor.opacity(0.26)), lineWidth: 2)
+            } else if isSelected {
+                context.stroke(Path(ellipseIn: CGRect(x: center.x - 6.7, y: center.y - 6.7, width: 13.4, height: 13.4)),
+                               with: .color(currentColor), lineWidth: 1.5)
+            }
+
             if drawsConnections, !viewport.contains(row.currentLane) {
-                // 当前节点在视口之外时，明确标出方向；不把不同轨道压成一条假连接。
+                // 视口外只画 4pt 短刻度，不再逐行画整枚箭头。
                 let isLeft = row.currentLane < viewport.firstLane
-                let x: CGFloat = isLeft ? 4 : size.width - 4
-                let y = size.height / 2
-                var arrow = Path()
-                arrow.move(to: CGPoint(x: x + (isLeft ? 3 : -3), y: y - 4))
-                arrow.addLine(to: CGPoint(x: x, y: y))
-                arrow.addLine(to: CGPoint(x: x + (isLeft ? 3 : -3), y: y + 4))
-                context.stroke(arrow, with: .color(color(for: row.currentLane)), lineWidth: 1.6)
+                let x: CGFloat = isLeft ? 3 : size.width - 3
+                var tick = Path()
+                tick.move(to: CGPoint(x: x, y: Self.nodeY - 2))
+                tick.addLine(to: CGPoint(x: x, y: Self.nodeY + 2))
+                context.stroke(tick, with: .color(currentColor), style: activeStyle)
             }
         }
-        .frame(width: viewport.width, height: height)
+        .frame(width: viewport.width)
+        .frame(maxHeight: .infinity)
         .clipped()
         .help(drawsConnections && !viewport.contains(row.currentLane)
               ? "提交节点位于第 \(row.currentLane + 1) 条轨道，可用列表上方的左右按钮查看。"
-              : "提交分支图")
-    }
-
-    private func color(for lane: Int) -> Color {
-        switch lane % 3 { case 1: .purple; case 2: .blue; default: accent }
+              : (row.isMerge ? "合并提交 · \(row.parentCount) 个父提交" : "提交分支图"))
+        .accessibilityLabel("第 \(row.currentLane + 1) 条轨道，\(row.isMerge ? "合并提交，\(row.parentCount) 个父提交" : "普通提交")\(row.isHead ? "，HEAD" : "")")
     }
 }

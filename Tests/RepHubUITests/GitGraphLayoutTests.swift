@@ -50,7 +50,7 @@ final class GitGraphLayoutTests: XCTestCase {
         var reachable = Set<Int>()
         for first in 0..<total {
             let viewport = HistoryGraphViewport(totalLanes: total, availableWidth: 430, requestedFirstLane: first)
-            XCTAssertLessThanOrEqual(viewport.width, 70)
+            XCTAssertLessThanOrEqual(viewport.width, 88)
             for lane in 0..<total where viewport.contains(lane) {
                 XCTAssertGreaterThanOrEqual(viewport.x(for: lane), 0)
                 XCTAssertLessThan(viewport.x(for: lane), viewport.width)
@@ -67,7 +67,7 @@ final class GitGraphLayoutTests: XCTestCase {
         XCTAssertFalse(narrow.contains(0))
         let filtered = HistoryGraphViewport(totalLanes: 1, availableWidth: 430, requestedFirstLane: 90)
         XCTAssertEqual(filtered.firstLane, 0)
-        XCTAssertEqual(filtered.width, 26)
+        XCTAssertEqual(filtered.width, 28)
         XCTAssertFalse(filtered.hasOverflow)
     }
 
@@ -75,9 +75,9 @@ final class GitGraphLayoutTests: XCTestCase {
         let simple = HistoryGraphViewport(totalLanes: 1, availableWidth: 640)
         let many = HistoryGraphViewport(totalLanes: 25, availableWidth: 640)
         let more = HistoryGraphViewport(totalLanes: 80, availableWidth: 640)
-        XCTAssertEqual(simple.width, 26)
+        XCTAssertEqual(simple.width, 28)
         XCTAssertEqual(many.width, more.width)
-        XCTAssertLessThanOrEqual(more.width, 70)
+        XCTAssertLessThanOrEqual(more.width, 88)
     }
 
     func testCancelledGraphPreparationStopsBeforeProcessingRemainingHistory() {
@@ -89,6 +89,51 @@ final class GitGraphLayoutTests: XCTestCase {
         }
         XCTAssertTrue(rows.isEmpty)
         XCTAssertEqual(checks, 5)
+    }
+
+    func testSameLaneKeepsColorAcrossConsecutiveRows() {
+        let history = (0..<6).map { revision("node-\($0)", parents: ["node-\($0 + 1)"]) }
+        let rows = GitGraphLayout.rows(for: history)
+        XCTAssertEqual(Set(rows.map(\.currentColor)).count, 1)
+    }
+
+    func testMergeIsFlaggedAndSecondParentGetsDistinctColor() {
+        let rows = GitGraphLayout.rows(for: [
+            revision("merge", parents: ["left", "right"]),
+            revision("left", parents: ["base"]),
+            revision("right", parents: ["base"]),
+            revision("base")
+        ])
+        XCTAssertTrue(rows[0].isMerge)
+        XCTAssertFalse(rows[1].isMerge)
+        XCTAssertEqual(rows[0].parentColors[0], rows[0].currentColor)
+        XCTAssertNotEqual(rows[0].parentColors[1], rows[0].currentColor)
+    }
+
+    func testHeadFlagFollowsProvidedHeadID() {
+        let rows = GitGraphLayout.rows(for: [revision("a", parents: ["b"]), revision("b")], headID: "b")
+        XCTAssertFalse(rows[0].isHead)
+        XCTAssertTrue(rows[1].isHead)
+    }
+
+    func testColorFollowsLaneIdentityNotLaneIndex() {
+        let rows = GitGraphLayout.rows(for: [
+            revision("merge", parents: ["left", "right"]),
+            revision("left", parents: ["base"]),
+            revision("right", parents: ["base"]),
+            revision("base")
+        ])
+        // right 轨道颜色从合并行到 right 行保持不变；base 继承 left 轨道颜色。
+        XCTAssertEqual(rows[2].currentColor, rows[0].parentColors[1])
+        XCTAssertEqual(rows[3].currentColor, rows[1].parentColors[0])
+        XCTAssertEqual(rows[3].currentColor, rows[0].currentColor)
+    }
+
+    func testViewportCapsAtSixLanes() {
+        let viewport = HistoryGraphViewport(totalLanes: 40, availableWidth: 1_000)
+        XCTAssertEqual(viewport.visibleLanes, 6)
+        XCTAssertEqual(viewport.width, 88)
+        XCTAssertTrue(viewport.hasOverflow)
     }
 
     private func revision(_ id: String, parents: [String] = []) -> Revision {
