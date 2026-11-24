@@ -95,6 +95,9 @@ public final class LocalRepositoryFixture: @unchecked Sendable {
         try await success("git", ["push", "-u", "origin", "main"], directory: gitWriter)
         try await success("git", ["clone", gitRemote.path, gitReader.path])
         try await success("git", ["checkout", "main"], directory: gitReader)
+        // 读取端也可能被测试用于提交；身份在夹具内自足，不依赖本机全局 git 配置。
+        try await success("git", ["config", "user.name", "RepHub Fixture"], directory: gitReader)
+        try await success("git", ["config", "user.email", "fixture@localhost"], directory: gitReader)
     }
 
     private func createSVNFixture() async throws {
