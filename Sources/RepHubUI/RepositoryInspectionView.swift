@@ -69,7 +69,8 @@ struct RepositoryInspectionView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.mode == .blame ? "逐行追溯" : "全历史搜索").font(.system(size: 15, weight: .semibold))
                 Text(model.mode == .blame ? (model.path ?? "未选择文件") : "从固定历史快照分批扫描，可继续读取到最早提交")
-                    .font(.system(size: 11)).foregroundStyle(palette.secondaryText).lineLimit(1)
+                    .font(.system(size: 11)).foregroundStyle(palette.secondaryText).lineLimit(1).truncationMode(.middle)
+                    .help(model.path ?? "从固定历史快照分批扫描，可继续读取到最早提交")
             }
             Spacer()
             if model.isLoading {
@@ -78,6 +79,7 @@ struct RepositoryInspectionView: View {
             }
             Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
                 .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true))
+                .accessibilityLabel("关闭检查面板")
         }
         .padding(.horizontal, 22).padding(.vertical, 18).background(palette.surface)
     }
@@ -111,9 +113,9 @@ struct RepositoryInspectionView: View {
     private func blameRow(_ line: RepositoryBlameLine) -> some View {
         Button { onSelectRevision(line.revision) } label: {
             HStack(spacing: 0) {
-                Text("\(line.lineNumber)").frame(width: 36, alignment: .trailing).padding(.trailing, 14).foregroundStyle(palette.secondaryText)
+                Text("\(line.lineNumber)").frame(width: blameNumberWidth, alignment: .trailing).padding(.trailing, 14).foregroundStyle(palette.secondaryText)
                 Text(line.revision.shortID).frame(width: 76, alignment: .leading).foregroundStyle(palette.accent)
-                Text(line.revision.author.isEmpty ? "—" : line.revision.author).frame(width: 104, alignment: .leading)
+                Text(line.revision.author.isEmpty ? "—" : line.revision.author).frame(width: 104, alignment: .leading).lineLimit(1).help(line.revision.author)
                 Text(line.revision.date.formatted(.iso8601.year().month().day().dateSeparator(.dash)))
                     .frame(width: 96, alignment: .leading).foregroundStyle(palette.secondaryText)
                 // 代码列使用独立代码配色，必须垫代码底色；否则“深色应用 + 浅色代码”等
@@ -147,6 +149,7 @@ struct RepositoryInspectionView: View {
                     Button { onSelectRevision(revision) } label: { searchRow(revision) }.buttonStyle(.plain)
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
             searchFooter
         }
@@ -156,11 +159,11 @@ struct RepositoryInspectionView: View {
         @Bindable var model = model
         return VStack(spacing: 8) {
             HStack(spacing: 8) {
-                TextField("提交说明", text: $model.queryText).textFieldStyle(.plain).inspectionField(palette)
-                TextField("作者", text: $model.queryAuthor).textFieldStyle(.plain).inspectionField(palette)
-                TextField("文件路径（可选）", text: $model.queryPath).textFieldStyle(.plain).inspectionField(palette)
+                TextField("提交说明", text: $model.queryText).textFieldStyle(.plain).inspectionField(palette).onSubmit { model.search(reset: true) }
+                TextField("作者", text: $model.queryAuthor).textFieldStyle(.plain).inspectionField(palette).onSubmit { model.search(reset: true) }
+                TextField("文件路径（可选）", text: $model.queryPath).textFieldStyle(.plain).inspectionField(palette).onSubmit { model.search(reset: true) }
                 Button("搜索") { model.search(reset: true) }
-                    .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary)).disabled(model.isLoading)
+                    .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary)).keyboardShortcut(.defaultAction).disabled(model.isLoading)
             }
             HStack(spacing: 12) {
                 Toggle("起始日期", isOn: $model.useFromDate).font(.system(size: 11))
@@ -177,7 +180,7 @@ struct RepositoryInspectionView: View {
         HStack(spacing: 10) {
             Text(revision.shortID).font(.system(size: 11, design: .monospaced)).foregroundStyle(palette.accent).frame(width: 72, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(revision.subject).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                Text(revision.subject).font(.system(size: 12, weight: .medium)).lineLimit(1).help(revision.subject)
                 Text(revision.author.isEmpty ? "未知作者" : revision.author).font(.system(size: 11)).foregroundStyle(palette.secondaryText)
             }
             Spacer()
@@ -207,6 +210,12 @@ struct RepositoryInspectionView: View {
     }
 
     private var codePalette: CodePalette { appearance.codePalette(for: appearance.preferredColorScheme ?? systemColorScheme) }
+
+    /// 行号列按实际行数位数预留，十万行以上不再截断数字。
+    private var blameNumberWidth: CGFloat {
+        let digits = String(model.blame?.lines.count ?? 0).count
+        return max(36, CGFloat(digits) * 8 + 12)
+    }
 }
 
 private extension View {

@@ -26,7 +26,7 @@ struct ErrorStrip: View {
         .tint(palette.removed)
         .padding(.horizontal, 9)
         .padding(.vertical, 7)
-        .background(palette.removed.opacity(0.10))
+        .background(palette.removed.opacity(0.10), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         .help(message)
     }
 

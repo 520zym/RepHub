@@ -76,7 +76,9 @@ private struct CodeThemePreview: View {
             Text(text).foregroundStyle(foreground(for: kind)) + Text(suffix).foregroundStyle(palette.foreground)
         }
         .padding(.horizontal, 4)
-        .background(background(for: kind), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // 与真实差异行一致：整行矩形底色，不做贴字短块。
+        .background(background(for: kind))
     }
 
     private func foreground(for kind: PreviewKind) -> Color {

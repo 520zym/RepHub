@@ -57,11 +57,12 @@ public struct PartialCommitView: View {
         case .failed: ContentUnavailableView("无法准备部分提交", systemImage: "exclamationmark.triangle", description: Text(model.errorMessage ?? "请刷新后重试。"))
         case .finished: result
         default:
-            HSplitView {
+            SoftHorizontalSplit(initialWidth: 460, minimumFixed: 360, flexibleMinimum: 320,
+                storageKey: "partialcommit.split.soft-v1") {
                 ScrollView { VStack(alignment: .leading, spacing: 0) { selectionList }.padding(16) }
-                    .frame(minWidth: 360, idealWidth: 460)
+            } trailing: {
                 ScrollView([.horizontal, .vertical]) { preview.padding(16) }
-                    .defaultScrollAnchor(.topLeading).frame(minWidth: 320, maxWidth: .infinity)
+                    .defaultScrollAnchor(.topLeading)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -72,7 +73,7 @@ public struct PartialCommitView: View {
             Text(preparation.notice).font(.caption).foregroundStyle(palette.secondaryText).padding(.bottom, 10)
             ForEach(preparation.files) { file in
                 VStack(alignment: .leading, spacing: 7) {
-                    HStack { Text(file.path).font(.system(.caption, design: .monospaced)); Spacer()
+                    HStack { Text(file.path).font(.system(.caption, design: .monospaced)).lineLimit(1).truncationMode(.middle).help(file.path); Spacer()
                     }
                     switch file.mode {
                     case .fileOnly(let reason): Text("\(reason) 请使用普通提交入口。 ").font(.caption2).foregroundStyle(palette.secondaryText)
@@ -102,7 +103,7 @@ public struct PartialCommitView: View {
                                 Toggle(isOn: Binding(
                                     get: { hunk.lines.filter(\.selectable).allSatisfy { model.isSelected($0, file: file) } },
                                     set: { _ in model.toggleHunk(hunk, file: file) }
-                                )) { Text(hunk.header).font(.system(size: 11, design: .monospaced)).lineLimit(1) }
+                                )) { Text(hunk.header).font(.system(size: 11, design: .monospaced)).lineLimit(1).help(hunk.header) }
                                 .toggleStyle(.checkbox).help("选择或取消整个代码块")
                             }
                         }
@@ -116,18 +117,22 @@ public struct PartialCommitView: View {
         if model.phase == .previewing { ProgressView("正在生成最终补丁预览…").frame(maxWidth: .infinity, minHeight: 220) }
         else if let preview = model.preview { Text(preview.patch.text.isEmpty ? "没有选择可提交的变更。" : preview.patch.text).font(.system(size: 11, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
         else { ContentUnavailableView("尚未生成预览", systemImage: "doc.text.magnifyingglass", description: Text("选择代码块后点击“预览最终补丁”。")) }
-        if let error = model.errorMessage { Text(error).font(.caption).foregroundStyle(.red) }
+        if let error = model.errorMessage { Text(error).font(.caption).foregroundStyle(palette.removed) }
     }
 
     private var result: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: model.result?.outcome == .succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .font(.title2).foregroundStyle(model.result?.outcome == .succeeded ? palette.added : palette.removed)
-            Text(model.result?.summary ?? "部分提交已结束。").font(.headline)
-            if let id = model.result?.revisionID { Text(id).font(.system(.caption, design: .monospaced)).foregroundStyle(palette.secondaryText) }
-            if let detail = model.result?.details, !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(palette.secondaryText).textSelection(.enabled) }
-            Spacer()
-        }.padding(22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Image(systemName: model.result?.outcome == .succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .font(.title2).foregroundStyle(model.result?.outcome == .succeeded ? palette.added : palette.removed)
+                Text(model.result?.summary ?? "部分提交已结束。").font(.headline)
+                if let id = model.result?.revisionID { Text(id).font(.system(.caption, design: .monospaced)).foregroundStyle(palette.secondaryText) }
+                if let detail = model.result?.details, !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(palette.secondaryText).textSelection(.enabled) }
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var footer: some View {

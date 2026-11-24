@@ -111,6 +111,7 @@ public struct MigrationAuthorMappingEditor: View {
                 .font(.system(size: 11, design: .monospaced))
                 .lineLimit(1).truncationMode(.middle)
                 .frame(width: 120, alignment: .leading)
+                .help(source)
             TextField("Git 名称", text: binding(source, keyPath: \.name))
                 .textFieldStyle(.roundedBorder).frame(minWidth: 130)
             TextField("邮箱前缀", text: Binding(

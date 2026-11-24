@@ -62,6 +62,7 @@ struct ConflictEditorView: View {
                 Text("处理内容冲突").font(.system(size: 15, weight: .semibold))
                 Text(model.conflict?.path ?? "正在读取冲突文件…")
                     .font(.system(size: 11)).foregroundStyle(palette.secondaryText).lineLimit(1).truncationMode(.middle)
+                    .help(model.conflict?.path ?? "正在读取冲突文件…")
             }
             Spacer()
             Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
@@ -92,7 +93,7 @@ struct ConflictEditorView: View {
                     .background(palette.removed.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             }
             if !model.blocks.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(model.blocks) { block in
                             Menu("冲突块 \(block.id + 1)") {

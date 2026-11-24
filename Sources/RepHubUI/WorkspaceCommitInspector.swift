@@ -79,7 +79,7 @@ struct WorkspaceCommitInspector: View {
                 .disabled(!canPrepare)
                 .help("进入提交预检和确认，不会立即写入仓库")
                 Text(blockedReason ?? (targets.isEmpty ? "请选择提交目标" : selectedCount == 0 ? "请先勾选变更" : "核对文件和说明，确认后执行提交。"))
-                    .font(.system(size: 11)).foregroundStyle(blockedReason == nil ? palette.secondaryText : .orange)
+                    .font(.system(size: 11)).foregroundStyle(blockedReason == nil ? palette.secondaryText : palette.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 16)
@@ -101,12 +101,13 @@ struct WorkspaceCommitInspector: View {
                     expandsMessageEditor.toggle()
                 } label: {
                     Label(expandsMessageEditor ? "收起" : "展开", systemImage: expandsMessageEditor ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
+                        .frame(height: 26).contentShape(Rectangle())
                 }
                 .font(.system(size: 11, weight: .medium))
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.secondaryText)
                 .help(expandsMessageEditor ? "恢复提交说明的默认高度" : "为提交说明提供更多编辑空间")
-                Button(action: prepareAI) { Label("AI 生成", systemImage: "sparkles") }
+                Button(action: prepareAI) { Label("AI 生成", systemImage: "sparkles").frame(height: 26).contentShape(Rectangle()) }
                     .font(.system(size: 11, weight: .medium))
                     .buttonStyle(.plain)
                     .foregroundStyle(palette.accent)

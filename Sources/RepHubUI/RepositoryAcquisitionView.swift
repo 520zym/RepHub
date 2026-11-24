@@ -50,7 +50,7 @@ struct RepositoryAcquisitionView: View {
     /// sheet 首次呈现按可用屏幕宽度确定，避免 SwiftUI 只取最小尺寸而压缩三栏浏览页。
     private var sheetWidth: CGFloat {
         let availableWidth = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.width ?? 1_260
-        return min(1_180, max(640, availableWidth - 80))
+        return min(1_180, max(740, availableWidth - 80))
     }
 
     private var sheetHeight: CGFloat {
@@ -250,7 +250,7 @@ struct RepositoryAcquisitionView: View {
                 .textFieldStyle(.plain)
                 Button(action: model.togglePasswordVisibility) {
                     Image(systemName: model.isPasswordVisible ? "eye.slash" : "eye")
-                        .font(.system(size: 12, weight: .medium)).frame(width: 22, height: 22)
+                        .font(.system(size: 12, weight: .medium)).frame(width: 28, height: 28)
                         .contentShape(.interaction, Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(palette.secondaryText)
@@ -277,18 +277,19 @@ struct RepositoryAcquisitionView: View {
                                 Text(entry.url.removingPercentEncoding ?? entry.url)
                                     .font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .frame(height: 25)
+                                    .frame(height: 28)
                                     .contentShape(.interaction, Rectangle())
+                                    .help(entry.url)
                             }
                             .buttonStyle(.plain).foregroundStyle(palette.secondaryText)
                             Button { model.removeRecentRemote(entry) } label: {
-                                Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).frame(width: 18, height: 18)
+                                Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).frame(width: 24, height: 24)
                                     .contentShape(.interaction, Rectangle())
                             }
                             .buttonStyle(.plain).foregroundStyle(palette.secondaryText)
                             .accessibilityLabel("移除最近地址")
                         }
-                        .padding(.horizontal, 9).frame(height: 25)
+                        .padding(.horizontal, 9).frame(height: 28)
                         .background(palette.sidebar.opacity(0.45), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     }
                 }
@@ -427,7 +428,7 @@ struct RepositoryAcquisitionView: View {
             Text(title).font(.system(size: 10, weight: .medium)).foregroundStyle(palette.secondaryText)
                 .frame(width: 48, alignment: .leading)
             Text(value).font(.system(size: 11, design: .monospaced)).foregroundStyle(palette.text)
-                .lineLimit(1).truncationMode(.tail)
+                .lineLimit(1).truncationMode(.tail).help(value)
         }
     }
 

@@ -263,7 +263,8 @@ struct RepositoryMigrationView: View {
                     .font(.system(size: 12)).textSelection(.enabled)
                     .foregroundStyle(result.state == .published ? palette.accent : palette.removed)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                    .background(palette.sidebar).padding(.horizontal, 22).padding(.bottom, 10)
+                    .background(palette.sidebar, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .padding(.horizontal, 22).padding(.bottom, 10)
             }
             Divider().opacity(0.2)
             switch model.previewTab {
@@ -299,7 +300,7 @@ struct RepositoryMigrationView: View {
                 card(title: "提交对应关系", icon: "arrow.left.arrow.right") {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(preview.mappings.suffix(20)) { mapping in
-                            HStack { Text(mapping.source.id).font(.system(size: 11, design: .monospaced)).frame(width: 90, alignment: .leading); Image(systemName: "arrow.right").font(.caption).foregroundStyle(palette.secondaryText); Text(String(mapping.targetCommit.prefix(12))).font(.system(size: 11, design: .monospaced)); Text(mapping.source.message).font(.system(size: 11)).lineLimit(1).truncationMode(.tail) }
+                            HStack { Text(mapping.source.id).font(.system(size: 11, design: .monospaced)).frame(width: 90, alignment: .leading); Image(systemName: "arrow.right").font(.caption).foregroundStyle(palette.secondaryText); Text(String(mapping.targetCommit.prefix(12))).font(.system(size: 11, design: .monospaced)); Text(mapping.source.message).font(.system(size: 11)).lineLimit(1).truncationMode(.tail).help(mapping.source.message) }
                         }
                         if preview.mappings.count > 20 { Text("完整列表在“历史”中查看。").font(.system(size: 11)).foregroundStyle(palette.secondaryText) }
                     }
@@ -311,7 +312,7 @@ struct RepositoryMigrationView: View {
     private var filePreviewContent: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                TextField("筛选文件…", text: $model.fileSearch).textFieldStyle(.roundedBorder)
+                WorkbenchSearchField("筛选文件…", text: $model.fileSearch, palette: palette)
                 MigrationFileTree(files: filteredFiles, expanded: model.expandedFileDirectories, selected: model.selectedFilePath, palette: palette,
                                   toggle: model.toggleFileDirectory, select: model.loadFile)
             }.padding(12).frame(minWidth: 200, idealWidth: 240, maxWidth: 280).background(palette.sidebar.opacity(0.5))
@@ -341,7 +342,7 @@ struct RepositoryMigrationView: View {
                         Divider().opacity(0.2)
                         previewColumn("Git 结果", text: item.targetText)
                     }
-                    .overlay(alignment: .topTrailing) { if item.isTruncated { Text("内容已截断").font(.caption2).foregroundStyle(palette.secondaryText).padding(8) } }
+                    .overlay(alignment: .topTrailing) { if item.isTruncated { Text("内容已截断").font(.caption2).foregroundStyle(palette.secondaryText).padding(.horizontal, 8).padding(.vertical, 4).background(palette.sidebar.opacity(0.92), in: RoundedRectangle(cornerRadius: 6, style: .continuous)).padding(6) } }
                 }
             } else if let path = model.selectedFilePath {
                 ProgressView("正在读取 \(path)…")
@@ -355,7 +356,7 @@ struct RepositoryMigrationView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(mapping.source.message).font(.system(size: 12, weight: .medium)).lineLimit(3)
                     Text("\(mapping.author.name) <\(mapping.author.email)>").font(.system(size: 10)).foregroundStyle(palette.secondaryText).lineLimit(1).truncationMode(.middle)
-                    HStack { Text(mapping.source.id); Text("→"); Text(String(mapping.targetCommit.prefix(12))); Spacer(); Text(mapping.source.date.formatted(date: .abbreviated, time: .shortened)) }
+                    HStack { Text(mapping.source.id); Text("→"); Text(String(mapping.targetCommit.prefix(12))); Spacer(); Text(mapping.source.date.formatted(date: .abbreviated, time: .shortened)).lineLimit(1).fixedSize() }
                         .font(.system(size: 10, design: .monospaced)).foregroundStyle(palette.secondaryText)
                 }.padding(.vertical, 3).tag(mapping.targetCommit)
             }.listStyle(.sidebar).frame(minWidth: 300, idealWidth: 390, maxWidth: 460).background(palette.sidebar.opacity(0.5))
@@ -462,12 +463,12 @@ private struct MigrationDirectoryTree: View {
         let isExpanded = expanded.contains(node.url)
         return HStack(spacing: 3) {
             Button { if node.root { toggleRoot() } else { toggle(.init(name: node.name, url: node.url, isDirectory: true)) } } label: {
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right").font(.system(size: 9)).frame(width: 14, height: 22)
+                Image(systemName: isExpanded ? "chevron.down" : "chevron.right").font(.system(size: 9)).frame(width: 22, height: 22)
                     .contentShape(.interaction, Rectangle())
             }.buttonStyle(.plain)
             Button { select(node.url) } label: {
-                Label(node.name, systemImage: "folder").font(.system(size: 11, weight: selected == node.url ? .semibold : .regular)).frame(maxWidth: .infinity, alignment: .leading).frame(height: 22)
-                    .contentShape(.interaction, Rectangle())
+                Label(node.name, systemImage: "folder").font(.system(size: 11, weight: selected == node.url ? .semibold : .regular)).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading).frame(height: 22)
+                    .contentShape(.interaction, Rectangle()).help(node.name)
             }.buttonStyle(.plain)
         }
         .padding(.leading, CGFloat(node.depth) * 15).padding(.trailing, 5)

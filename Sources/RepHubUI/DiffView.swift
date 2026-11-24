@@ -137,7 +137,7 @@ public struct DiffView: View {
                     .help("尚未加入版本控制；当前显示本地文件内容，不会自动添加或提交。")
             }
             if (!isDocumentSelection && model.filePreview?.isTruncated == true) || model.patch?.isTruncated == true {
-                Label("内容已截断", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                Label("内容已截断", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(appPalette.warning)
             }
             if model.filePreview == nil && !isDocumentSelection {
                 WorkbenchSegmentedPicker(title: "差异布局", selection: $presentation,
@@ -357,10 +357,10 @@ private struct SideBySideDiff: View {
             .accessibilityLabel("跳转到任意段")
             .help("跳转到任意段")
             Spacer()
-            Button { if page > 0 { page -= 1 } } label: { Image(systemName: "chevron.left") }
+            Button { if page > 0 { page -= 1 } } label: { Image(systemName: "chevron.left").frame(width: 28, height: 28).contentShape(Rectangle()) }
                 .buttonStyle(.plain).disabled(displayedPage == 0)
                 .accessibilityLabel("前一段").help("前一段")
-            Button { if displayedPage + 1 < pageCount { page += 1 } } label: { Image(systemName: "chevron.right") }
+            Button { if displayedPage + 1 < pageCount { page += 1 } } label: { Image(systemName: "chevron.right").frame(width: 28, height: 28).contentShape(Rectangle()) }
                 .buttonStyle(.plain).disabled(displayedPage + 1 >= pageCount)
                 .accessibilityLabel("后一段").help("后一段")
         }

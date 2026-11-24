@@ -14,7 +14,7 @@ struct CodeLineIndex {
             offset += 1
             if unit == 10, previousWasCR {
                 starts[starts.count - 1] = offset
-            } else if unit == 10 || unit == 13 || unit == 0x2028 || unit == 0x2029 {
+            } else if unit == 10 || unit == 13 || unit == 0x2028 || unit == 0x2029 || unit == 0x85 || unit == 0x0B || unit == 0x0C {
                 starts.append(offset)
             }
             previousWasCR = unit == 13

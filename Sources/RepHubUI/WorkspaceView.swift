@@ -243,7 +243,7 @@ public struct WorkspaceView: View {
 
     private func conflictBanner(palette: AppPalette) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 19)).foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 19)).foregroundStyle(palette.warning)
             VStack(alignment: .leading, spacing: 3) {
                 Text("当前工作区有 \(currentConflicts.count) 个冲突").font(.system(size: 13, weight: .semibold))
                 Text("处理后可继续提交此来源的变更。").font(.system(size: 12)).foregroundStyle(palette.secondaryText)
@@ -254,7 +254,7 @@ public struct WorkspaceView: View {
                 .disabled(model.isWorkspaceMutationLocked)
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(palette.warning.opacity(0.10), in: RoundedRectangle(cornerRadius: WorkbenchLayout.cornerRadius, style: .continuous))
     }
 
     @ToolbarContentBuilder private func toolbar(palette: AppPalette, availableWidth: CGFloat) -> some ToolbarContent {

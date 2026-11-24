@@ -61,6 +61,8 @@ public struct AppPalette {
     public let selection: Color
     public let added: Color
     public let removed: Color
+    /// 警示色随主题深浅变化，替代散落各视图的系统 .orange。
+    public let warning: Color
 
     /// 操作层级与业务状态分离：主操作使用中性色，强调色留给仓库和状态。
     public var primaryFill: Color { text }
@@ -68,7 +70,7 @@ public struct AppPalette {
     public var controlBackground: Color { text.opacity(0.045) }
     public var neutralSelection: Color { text.opacity(0.085) }
 
-    public init(background: Color, surface: Color, sidebar: Color, text: Color, secondaryText: Color, border: Color, accent: Color, selection: Color, added: Color, removed: Color) {
+    public init(background: Color, surface: Color, sidebar: Color, text: Color, secondaryText: Color, border: Color, accent: Color, selection: Color, added: Color, removed: Color, warning: Color) {
         self.background = background
         self.surface = surface
         self.sidebar = sidebar
@@ -79,6 +81,7 @@ public struct AppPalette {
         self.selection = selection
         self.added = added
         self.removed = removed
+        self.warning = warning
     }
 }
 
@@ -188,7 +191,8 @@ private extension AppearanceStore {
         accent: Color(red: 0.137, green: 0.490, blue: 0.380),
         selection: Color(red: 0.894, green: 0.937, blue: 0.914),
         added: Color(red: 0.000, green: 0.530, blue: 0.315),
-        removed: Color(red: 0.805, green: 0.265, blue: 0.285)
+        removed: Color(red: 0.805, green: 0.265, blue: 0.285),
+        warning: Color(red: 0.667, green: 0.420, blue: 0.110)
     )
 
     static let jadeDark = AppPalette(
@@ -201,7 +205,8 @@ private extension AppearanceStore {
         accent: Color(red: 0.290, green: 0.790, blue: 0.575),
         selection: Color(red: 0.105, green: 0.285, blue: 0.220),
         added: Color(red: 0.285, green: 0.820, blue: 0.520),
-        removed: Color(red: 1.000, green: 0.500, blue: 0.510)
+        removed: Color(red: 1.000, green: 0.500, blue: 0.510),
+        warning: Color(red: 0.930, green: 0.680, blue: 0.340)
     )
 
     static let graphiteLight = AppPalette(
@@ -214,7 +219,8 @@ private extension AppearanceStore {
         accent: Color(red: 0.205, green: 0.385, blue: 0.650),
         selection: Color(red: 0.855, green: 0.905, blue: 0.980),
         added: Color(red: 0.075, green: 0.500, blue: 0.320),
-        removed: Color(red: 0.745, green: 0.250, blue: 0.300)
+        removed: Color(red: 0.745, green: 0.250, blue: 0.300),
+        warning: Color(red: 0.667, green: 0.420, blue: 0.110)
     )
 
     static let graphiteDark = AppPalette(
@@ -227,7 +233,8 @@ private extension AppearanceStore {
         accent: Color(red: 0.430, green: 0.650, blue: 0.985),
         selection: Color(red: 0.145, green: 0.225, blue: 0.365),
         added: Color(red: 0.330, green: 0.770, blue: 0.540),
-        removed: Color(red: 1.000, green: 0.510, blue: 0.560)
+        removed: Color(red: 1.000, green: 0.510, blue: 0.560),
+        warning: Color(red: 0.930, green: 0.680, blue: 0.340)
     )
 
     static let codeLight = CodePalette(
@@ -237,9 +244,9 @@ private extension AppearanceStore {
         lineNumber: Color(red: 0.465, green: 0.500, blue: 0.540),
         keyword: Color(red: 0.620, green: 0.155, blue: 0.840),
         string: Color(red: 0.650, green: 0.320, blue: 0.120),
-        comment: Color(red: 0.420, green: 0.520, blue: 0.510),
+        comment: Color(red: 0.330, green: 0.420, blue: 0.410),
         type: Color(red: 0.000, green: 0.330, blue: 0.770),
-        number: Color(red: 0.730, green: 0.400, blue: 0.080),
+        number: Color(red: 0.620, green: 0.330, blue: 0.050),
         addedBackground: Color(red: 0.885, green: 0.975, blue: 0.913),
         removedBackground: Color(red: 1.000, green: 0.910, blue: 0.910),
         addedForeground: Color(red: 0.000, green: 0.400, blue: 0.230),

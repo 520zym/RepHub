@@ -64,6 +64,7 @@ struct RepositoryManagementView: View {
             if !model.isExecuting {
                 Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true))
+                    .accessibilityLabel("关闭仓库管理")
             }
         }
         .padding(.horizontal, 22).padding(.vertical, 18).background(palette.surface)
@@ -291,7 +292,7 @@ struct RepositoryManagementView: View {
                         HStack(spacing: 8) {
                             Toggle(isOn: Binding(get: { selectedPaths.contains(change.path) }, set: { selected in
                                 if selected { selectedPaths.insert(change.path) } else { selectedPaths.remove(change.path) }
-                            })) { Text(change.path).lineLimit(1).truncationMode(.middle) }
+                            })) { Text(change.path).lineLimit(1).truncationMode(.middle).help(change.path) }
                                 .toggleStyle(.checkbox).font(.system(size: 12))
                             if change.isStaged { Text("已暂存").font(.system(size: 10)).foregroundStyle(palette.accent) }
                             Button("差异") { model.loadStagedDiff(path: change.path) }.buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true))
@@ -316,9 +317,9 @@ struct RepositoryManagementView: View {
                 .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
             ForEach(context.conflicts) { conflict in
                 HStack(spacing: 7) {
-                    Toggle(conflict.path, isOn: Binding(get: { selectedConflicts.contains(conflict.path) }, set: { selected in
+                    Toggle(isOn: Binding(get: { selectedConflicts.contains(conflict.path) }, set: { selected in
                         if selected { selectedConflicts.insert(conflict.path) } else { selectedConflicts.remove(conflict.path) }
-                    }))
+                    })) { Text(conflict.path).lineLimit(1).truncationMode(.middle).help(conflict.path) }
                     .toggleStyle(.checkbox).font(.system(size: 12)).disabled(!conflict.canMarkResolved)
                     if let editConflict {
                         Button("编辑冲突") { editConflict(conflict.path) }

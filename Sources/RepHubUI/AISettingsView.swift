@@ -66,7 +66,7 @@ public struct AISettingsView: View {
             Image(systemName: icon(for: connection.kind)).foregroundStyle(.tint).frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(connection.name)
-                Text(detail(for: connection)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(detail(for: connection)).font(.caption).foregroundStyle(.secondary).lineLimit(1).help(detail(for: connection))
             }
             Spacer()
             Button("编辑") { editingConnection = connection }.buttonStyle(.borderless)
@@ -82,7 +82,7 @@ public struct AISettingsView: View {
             Image(systemName: scene.kind == .commitMessage ? "text.append" : "checklist").foregroundStyle(.tint).frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(scene.name)
-                Text(scene.kind.title + connectionSummary(scene)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(scene.kind.title + connectionSummary(scene)).font(.caption).foregroundStyle(.secondary).lineLimit(1).help(scene.kind.title + connectionSummary(scene))
             }
             Spacer()
             Button("编辑") { editingScene = scene }.buttonStyle(.borderless)
@@ -140,7 +140,7 @@ public struct AISettingsView: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: outcomeIcon(record.outcome)).foregroundStyle(outcomeColor(record.outcome)).frame(width: 14)
             VStack(alignment: .leading, spacing: 2) {
-                Text(record.sceneName + " · " + record.model).lineLimit(1)
+                Text(record.sceneName + " · " + record.model).lineLimit(1).help(record.sceneName + " · " + record.model)
                 Text(record.date.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption).foregroundStyle(.secondary)
             }

@@ -368,7 +368,7 @@ struct WorkspaceFileTreeView: View {
             Image(systemName: selectedChangePaths.contains(change.path) ? "checkmark.square.fill" : "square")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(selectedChangePaths.contains(change.path) ? palette.accent : palette.secondaryText.opacity(0.7))
-                .frame(width: 18, height: 18)
+                .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

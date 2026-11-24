@@ -314,7 +314,7 @@ struct RevisionMessageView: View {
                     Text(item.marker)
                         .font(.system(size: 13, weight: .medium, design: .monospaced))
                         .foregroundStyle(palette.accent)
-                        .frame(width: 26, alignment: .trailing)
+                        .frame(width: 34, alignment: .trailing)
                     formattedText(item.content, size: 14)
                         .foregroundStyle(palette.text)
                         .lineSpacing(3)

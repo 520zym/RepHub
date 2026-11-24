@@ -105,7 +105,7 @@ public struct AIRunView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: model.selectedPaths.contains(path) ? "checkmark.square.fill" : "square")
                                     .foregroundStyle(model.selectedPaths.contains(path) ? palette.accent : palette.secondaryText.opacity(0.8))
-                                Text(path).lineLimit(1).truncationMode(.middle)
+                                Text(path).lineLimit(1).truncationMode(.middle).help(path)
                                 Spacer(minLength: 0)
                             }
                             .font(.system(size: 12))
@@ -172,7 +172,7 @@ public struct AIRunView: View {
             text = "本机 CLI · \(model.effectiveModel.isEmpty ? "工具默认模型" : model.effectiveModel) · 仅提供所选差异"
         }
         return Label(text, systemImage: connection.kind.isAPI ? "network" : "terminal")
-            .font(.system(size: 11)).foregroundStyle(palette.secondaryText).lineLimit(1).truncationMode(.middle)
+            .font(.system(size: 11)).foregroundStyle(palette.secondaryText).lineLimit(1).truncationMode(.middle).help(text)
     }
 
     private var output: some View {
@@ -237,8 +237,8 @@ public struct AIRunView: View {
                 findingRow(finding)
             }
         }
-        .padding(10)
-        .background(palette.sidebar.opacity(0.40), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        // 外层结果卡已是唯一圆角区域；这里不再嵌套卡片，用留白区分条目。
+        .padding(.horizontal, 10).padding(.vertical, 6)
     }
 
     private func findingRow(_ finding: AIReviewFinding) -> some View {
@@ -279,14 +279,13 @@ public struct AIRunView: View {
             }
             .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true))
         }
-        .padding(9)
-        .background(palette.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .padding(.vertical, 6)
     }
 
     private func severityColor(_ severity: AIReviewFinding.Severity) -> Color {
         switch severity {
         case .critical: palette.removed
-        case .warning: Color.orange
+        case .warning: palette.warning
         case .suggestion: palette.accent
         }
     }
@@ -340,6 +339,7 @@ public struct AIRunView: View {
                 }
                 Button(model.output.isEmpty ? model.actionTitle : "重新生成") { model.run() }
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary))
+                    .keyboardShortcut(.defaultAction)
                     .disabled(!model.canRun)
             }
         }
