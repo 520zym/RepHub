@@ -155,22 +155,26 @@ struct RepositoryOperationView: View {
     }
 
     private var progressContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            RepositoryTransferProgressView(
-                progress: model.operationTransferProgress,
-                palette: palette,
-                source: model.operationBinding?.root.path,
-                destination: nil,
-                isCancelling: model.isOperationCancelling,
-                cancelTitle: "取消操作",
-                cancel: model.cancelOperation
-            )
-            Text(model.isOperationCancelling
-                 ? "取消不会回滚已经完成的远端或工作区步骤；正在读取真实状态。"
-                 : "当前阶段完成后会重新读取工作区状态。")
-                .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
+        // 小窗口下面板可能高于可视区；整页滚动保证“取消操作”始终可达。
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                RepositoryTransferProgressView(
+                    progress: model.operationTransferProgress,
+                    palette: palette,
+                    source: model.operationBinding?.root.path,
+                    destination: nil,
+                    isCancelling: model.isOperationCancelling,
+                    cancelTitle: "取消操作",
+                    cancel: model.cancelOperation
+                )
+                Text(model.isOperationCancelling
+                     ? "取消不会回滚已经完成的远端或工作区步骤；正在读取真实状态。"
+                     : "当前阶段完成后会重新读取工作区状态。")
+                    .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func resultContent(_ result: RepositoryOperationResult) -> some View {

@@ -130,7 +130,9 @@ struct RepositoryTransferProgressView: View {
                             Color.clear.frame(height: 1).id("transfer-progress-end")
                         }
                     }
-                    .frame(height: 170)
+                    // 弹性高度：记录少时按内容收缩，记录多时封顶内部滚动；
+                    // 不再给宿主一个刚性 170pt，避免小窗口把取消按钮挤出可视区。
+                    .frame(maxHeight: 170)
                     .onChange(of: progress.totalRecordCount) { _, _ in
                         guard followsLatest else { return }
                         proxy.scrollTo("transfer-progress-end", anchor: .bottom)

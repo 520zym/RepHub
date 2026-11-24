@@ -116,13 +116,20 @@ struct RepositoryInspectionView: View {
                 Text(line.revision.author.isEmpty ? "—" : line.revision.author).frame(width: 104, alignment: .leading)
                 Text(line.revision.date.formatted(.iso8601.year().month().day().dateSeparator(.dash)))
                     .frame(width: 96, alignment: .leading).foregroundStyle(palette.secondaryText)
-                SyntaxHighlighting.text(tokens: model.blameTokens.indices.contains(line.lineNumber - 1)
-                    ? model.blameTokens[line.lineNumber - 1] : [.init(value: line.content, kind: .plain)], palette: codePalette)
-                    .fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 12)
+                // 代码列使用独立代码配色，必须垫代码底色；否则“深色应用 + 浅色代码”等
+                // 交叉组合下文字落在应用背景上不可读。左侧元信息列保持应用配色。
+                HStack(spacing: 0) {
+                    SyntaxHighlighting.text(tokens: model.blameTokens.indices.contains(line.lineNumber - 1)
+                        ? model.blameTokens[line.lineNumber - 1] : [.init(value: line.content, kind: .plain)], palette: codePalette)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 12)
+                }
+                .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                .padding(.trailing, 12)
+                .background(codePalette.background)
             }
             .lineLimit(1)
-            .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 12).frame(minHeight: 24, alignment: .leading)
+            .font(.system(size: 12, design: .monospaced)).padding(.leading, 12).frame(minHeight: 24, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

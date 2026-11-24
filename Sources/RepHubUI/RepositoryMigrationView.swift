@@ -226,16 +226,20 @@ struct RepositoryMigrationView: View {
     }
 
     private var progressContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(model.stage == .planning ? "正在只读预检" : (model.stage == .publishing ? "正在发布" : "正在转换")) .font(.system(size: 15, weight: .semibold))
-            RepositoryTransferProgressView(progress: model.transferProgress, palette: palette,
-                                           source: model.selectedSourceURL ?? model.sourceURL, destination: model.destination?.path,
-                                           isCancelling: model.isCancelling, cancelTitle: "取消", cancel: model.cancel,
-                                           showsFileRecords: model.stage != .planning)
-            Text(model.stage == .planning ? "正在核对目标 Git 并读取 SVN 历史，预检不会写入仓库，可以随时取消。" : (model.stage == .publishing ? "发布只会在你确认预览后的这一步执行。" : "保留历史会逐个修订转换并核对内容。取消会保留已经生成的隔离结果，以便继续转换或检查。"))
-                .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
-            Spacer()
-        }.padding(22)
+        // 进度面板含记录列表时高度可能超过小窗口；整页滚动保证面板内“取消”始终可达。
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(model.stage == .planning ? "正在只读预检" : (model.stage == .publishing ? "正在发布" : "正在转换")) .font(.system(size: 15, weight: .semibold))
+                RepositoryTransferProgressView(progress: model.transferProgress, palette: palette,
+                                               source: model.selectedSourceURL ?? model.sourceURL, destination: model.destination?.path,
+                                               isCancelling: model.isCancelling, cancelTitle: "取消", cancel: model.cancel,
+                                               showsFileRecords: model.stage != .planning)
+                Text(model.stage == .planning ? "正在核对目标 Git 并读取 SVN 历史，预检不会写入仓库，可以随时取消。" : (model.stage == .publishing ? "发布只会在你确认预览后的这一步执行。" : "保留历史会逐个修订转换并核对内容。取消会保留已经生成的隔离结果，以便继续转换或检查。"))
+                    .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
     }
 
     private var previewContent: some View {
