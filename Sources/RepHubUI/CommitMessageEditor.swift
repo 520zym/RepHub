@@ -27,8 +27,9 @@ struct CommitMessageEditor: View {
                 Text(placeholder)
                     .font(.system(size: 14))
                     .foregroundStyle(palette.secondaryText)
+                    // 与 TextEditor 首行基线对齐：外 padding 6 + 系统文本容器内边距约 5。
                     .padding(.horizontal, 12)
-                    .padding(.top, 14)
+                    .padding(.top, 11)
                     .allowsHitTesting(false)
             }
         }

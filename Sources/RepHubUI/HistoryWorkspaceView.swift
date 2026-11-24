@@ -527,7 +527,8 @@ private struct HistoryRevisionTable: View {
                         filterControl
                     }
                 }
-                .padding(.horizontal, WorkbenchLayout.cardInset)
+                // 左缘与列表行内边距（14）对齐，避免标题／同步条／分页栏各缩进一层。
+                .padding(.horizontal, 14)
                 .padding(.top, WorkbenchLayout.cardInset).padding(.bottom, WorkbenchLayout.sectionGap)
                 .background(palette.surface)
                 if supportsBranches, isBranchNavigatorExpanded {
@@ -678,7 +679,7 @@ private struct HistoryRevisionTable: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(palette.secondaryText)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .background(palette.background.opacity(0.52))
     }
 
@@ -733,7 +734,7 @@ private struct HistoryRevisionTable: View {
                 }
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
+        .padding(.horizontal, 14).padding(.vertical, 10)
         .background(palette.background.opacity(0.5))
     }
 
@@ -776,7 +777,7 @@ private struct HistoryRevisionTable: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .frame(height: 32)
         .background(palette.background.opacity(0.54))
         .help(status.detail.isEmpty ? status.summary : "\(status.summary)\n\(status.detail)")

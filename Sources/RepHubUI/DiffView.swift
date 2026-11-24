@@ -449,7 +449,6 @@ private struct SideBySideDiff: View {
             Text("内容")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(palette.secondary)
-                .padding(.leading, 2)
             Spacer(minLength: 12)
         }
         .frame(height: 24)

@@ -142,10 +142,13 @@ private struct AICodeBlockView: View {
                 } label: {
                     Label("复制代码", systemImage: "doc.on.doc")
                         .font(.system(size: 11, weight: .medium))
+                        .frame(height: 28)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.secondary)
                 .help("复制代码")
+                .accessibilityLabel("复制代码")
             }
             .padding(.horizontal, 10)
             .frame(height: 31)
@@ -160,6 +163,7 @@ private struct AICodeBlockView: View {
             }
         }
         .background(palette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(palette.selection.opacity(0.62), lineWidth: 1))
         .task(id: HighlightingInput(code: code, language: language)) {
             guard !Task.isCancelled else { return }
@@ -186,6 +190,8 @@ private struct AICodeBlockView: View {
         if code.utf8.count > 256 * 1024 || !didTokenize {
             Text(code)
                 .font(.system(size: 12, design: .monospaced))
+                // 与高亮路径的 16pt 行节奏一致，分词完成时不再整块跳动。
+                .lineSpacing(2)
                 .foregroundStyle(palette.foreground)
         } else {
             VStack(alignment: .leading, spacing: 0) {

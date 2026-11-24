@@ -252,6 +252,7 @@ public struct AIRunView: View {
                 Text("\(finding.path):\(finding.newLine)")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .lineLimit(1).truncationMode(.middle)
+                    .help("\(finding.path):\(finding.newLine)")
                 if finding.resolution != .open {
                     Text(finding.resolution == .resolved ? "已处理" : "已忽略")
                         .font(.system(size: 10, weight: .medium)).foregroundStyle(palette.secondaryText)
@@ -276,7 +277,6 @@ public struct AIRunView: View {
                     model.markFinding(finding.id, resolution: finding.resolution == .ignored ? .open : .ignored)
                 }
             }
-            .font(.system(size: 10, weight: .medium))
             .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true))
         }
         .padding(9)
@@ -300,7 +300,7 @@ public struct AIRunView: View {
                     Text("其中：\(usageDetails(usage))").monospacedDigit()
                 }
                 if let actualModel = usage.model, !actualModel.isEmpty {
-                    Text("响应模型：\(actualModel)").lineLimit(1).truncationMode(.middle)
+                    Text("响应模型：\(actualModel)").lineLimit(1).truncationMode(.middle).help(actualModel)
                 }
             } else {
                 Text(model.isBusy ? "Token 用量将在响应返回后显示" : "服务未返回 Token 用量，未计为零")

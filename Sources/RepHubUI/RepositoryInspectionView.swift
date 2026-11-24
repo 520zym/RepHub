@@ -211,7 +211,7 @@ struct RepositoryInspectionView: View {
 
 private extension View {
     func inspectionField(_ palette: AppPalette) -> some View {
-        padding(.horizontal, 10).frame(height: 30)
+        padding(.horizontal, 10).frame(height: 34)
             .background(palette.secondaryText.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 }

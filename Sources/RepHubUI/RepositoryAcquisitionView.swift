@@ -541,6 +541,7 @@ struct RepositoryAcquisitionView: View {
                 Button(model.isCancelling ? "正在取消…" : "取消获取", action: model.cancel)
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .secondary))
                     .disabled(model.isCancelling)
+                Spacer()
             } else {
                 Button("返回确认", action: model.retryTransfer)
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet))
@@ -548,7 +549,6 @@ struct RepositoryAcquisitionView: View {
                 Button("关闭") { model.hidePassword(); dismiss() }
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary))
             }
-            Spacer()
         }
         .padding(.horizontal, WorkbenchLayout.cardInset).padding(.vertical, 16)
         .background(palette.surface)

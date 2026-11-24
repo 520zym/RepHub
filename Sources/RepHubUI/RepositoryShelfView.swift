@@ -16,15 +16,17 @@ struct RepositoryShelfView: View {
         VStack(spacing: 0) {
             header
             Divider().opacity(0.18)
-            HSplitView {
-                createPane.frame(minWidth: 350, idealWidth: 410)
-                recordsPane.frame(minWidth: 360, idealWidth: 480)
+            SoftHorizontalSplit(initialWidth: 410, minimumFixed: 350, flexibleMinimum: 360,
+                storageKey: "shelf.split.soft-v1") {
+                createPane
+            } trailing: {
+                recordsPane
             }
             Divider().opacity(0.18)
             footer
         }
         .workbenchSheet(minWidth: 790, idealWidth: 900, minHeight: 510, idealHeight: 600)
-        .background(palette.surface)
+        .background(palette.background)
         .task { await model.loadThenPrepare() }
         .onChange(of: model.isBusy, initial: true) { _, busy in onBusyChange?(busy) }
         .alert("删除搁置？", isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }), presenting: deleteTarget) { item in
@@ -40,7 +42,7 @@ struct RepositoryShelfView: View {
                 Text("搁置未完成改动").font(.system(size: 15, weight: .semibold))
                 Text(model.binding.displayLabel).font(.system(size: 11)).foregroundStyle(palette.secondaryText)
             }
-            Spacer(); Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 28, height: 28) }.buttonStyle(.plain).disabled(model.isBusy)
+            Spacer(); Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 28, height: 28) }.buttonStyle(.plain).disabled(model.isBusy).accessibilityLabel("关闭搁置窗口").help("关闭搁置窗口")
         }.padding(.horizontal, 20).padding(.vertical, 14)
     }
 
@@ -54,7 +56,7 @@ struct RepositoryShelfView: View {
             }.pickerStyle(.radioGroup).disabled(model.isBusy)
             Text(modeHint).font(.system(size: 11)).foregroundStyle(palette.secondaryText)
             Divider().opacity(0.2)
-            HStack { Text("范围预览").font(.system(size: 12, weight: .semibold)); Spacer(); Button("刷新", action: model.prepare).buttonStyle(.plain).font(.system(size: 11)).disabled(model.isBusy) }
+            HStack { Text("范围预览").font(.system(size: 12, weight: .semibold)); Spacer(); Button("刷新", action: model.prepare).buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true)).disabled(model.isBusy) }
             if let preview = model.preview {
                 if !preview.warnings.isEmpty { ForEach(preview.warnings, id: \.self) { Label($0, systemImage: "info.circle").font(.system(size: 11)).foregroundStyle(palette.secondaryText) } }
                 if preview.files.isEmpty { empty("没有可搁置的改动", "文件修改后可在这里预览。") }
@@ -71,17 +73,17 @@ struct RepositoryShelfView: View {
             if model.records.isEmpty { empty("暂无搁置", "已保存的改动会保留在这里，恢复后也不会自动删除。").frame(maxWidth: .infinity, maxHeight: .infinity) }
             else { List(model.records) { record in
                 VStack(alignment: .leading, spacing: 7) {
-                    HStack { Text(record.name).font(.system(size: 12, weight: .medium)); Spacer(); Text(record.createdAt.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 10)).foregroundStyle(palette.secondaryText) }
+                    HStack(alignment: .firstTextBaseline) { Text(record.name).font(.system(size: 12, weight: .medium)); Spacer(); Text(record.createdAt.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 10)).foregroundStyle(palette.secondaryText) }
                     Text(record.files.isEmpty ? (record.providerID == .git ? "Git stash；恢复时会重新读取文件范围。" : "本地 SVN 文本快照") : "\(record.files.count) 个文件").font(.system(size: 10)).foregroundStyle(palette.secondaryText)
-                    HStack { Button("恢复") { model.restore(record) }.buttonStyle(WorkbenchButtonStyle(palette: palette, role: .secondary)).disabled(model.isBusy); Button("删除", role: .destructive) { deleteTarget = record }.buttonStyle(.borderless).font(.system(size: 11)).disabled(model.isBusy); Spacer() }
+                    HStack { Button("恢复") { model.restore(record) }.buttonStyle(WorkbenchButtonStyle(palette: palette, role: .secondary)).disabled(model.isBusy); Button("删除", role: .destructive) { deleteTarget = record }.buttonStyle(.borderless).font(.system(size: 11)).frame(minHeight: 28).contentShape(Rectangle()).disabled(model.isBusy); Spacer() }
                 }.padding(.vertical, 5)
-            }.listStyle(.plain) }
+            }.listStyle(.plain).scrollContentBackground(.hidden) }
         }
     }
 
     private var footer: some View {
         HStack(spacing: 10) {
-            if let error = model.errorMessage { Label(error, systemImage: "exclamationmark.triangle").font(.system(size: 11)).foregroundStyle(palette.removed).lineLimit(2) }
+            if let error = model.errorMessage { Label(error, systemImage: "exclamationmark.triangle").font(.system(size: 11)).foregroundStyle(palette.removed).lineLimit(2).help(error) }
             else if let message = model.message { Label(message, systemImage: "checkmark.circle").font(.system(size: 11)).foregroundStyle(palette.accent).lineLimit(2) }
             else { Text("恢复不会自动删除搁置；确认内容无误后再删除。选择“保存并清理”会清理整个预览范围。").font(.system(size: 11)).foregroundStyle(palette.secondaryText) }
             Spacer()
@@ -91,6 +93,6 @@ struct RepositoryShelfView: View {
     }
 
     private var modeHint: String { model.mode == .saveOnly ? "保存后仍保留当前工作区改动；Git 会验证并恢复原始状态，SVN 仅写入本地快照。" : "保存成功后清理预览范围。Git 使用 stash；SVN 对受管文本执行 revert，并删除已快照的未跟踪普通文件。" }
-    private func fileList(_ files: [RepositoryShelfFile]) -> some View { LazyVStack(alignment: .leading, spacing: 3) { ForEach(files) { file in HStack(spacing: 7) { Image(systemName: file.kind == .untracked ? "doc.badge.plus" : "doc.text").foregroundStyle(file.kind == .untracked ? palette.accent : palette.secondaryText); Text(file.path).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.middle); Spacer(); Text(file.kind == .untracked ? "未跟踪" : "已修改").font(.system(size: 10)).foregroundStyle(palette.secondaryText) }.padding(.vertical, 3) } } }
+    private func fileList(_ files: [RepositoryShelfFile]) -> some View { LazyVStack(alignment: .leading, spacing: 3) { ForEach(files) { file in HStack(spacing: 7) { Image(systemName: file.kind == .untracked ? "doc.badge.plus" : "doc.text").foregroundStyle(file.kind == .untracked ? palette.accent : palette.secondaryText); Text(file.path).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.middle).help(file.path); Spacer(); Text(file.kind == .untracked ? "未跟踪" : "已修改").font(.system(size: 10)).foregroundStyle(palette.secondaryText) }.padding(.vertical, 3) } } }
     private func empty(_ title: String, _ description: String) -> some View { ContentUnavailableView(title, systemImage: "archivebox", description: Text(description)).foregroundStyle(palette.secondaryText) }
 }
