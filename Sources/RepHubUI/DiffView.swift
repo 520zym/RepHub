@@ -278,9 +278,10 @@ public struct DiffView: View {
                         .background(palette.secondary.opacity(0.06))
                 }
                 if isMarkdownFile && markdownRendered {
-                    // 渲染视图复用提交说明阅读器：标题、清单、代码围栏与行内强调；未识别内容保留原文。
+                    // Foundation 原生 Markdown 解析（CommonMark + GFM）：标题、清单、引用、代码、表格、图片。
                     ScrollView {
-                        RevisionMessageView(message: text, palette: appPalette)
+                        MarkdownDocumentView(text: text, palette: appPalette, codePalette: palette,
+                                             baseURL: model.filePreview?.systemPreviewURL?.deletingLastPathComponent())
                             .padding(16)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
