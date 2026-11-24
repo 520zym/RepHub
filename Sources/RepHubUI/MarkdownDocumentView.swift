@@ -227,7 +227,8 @@ enum MarkdownDocumentParser {
     }
 }
 
-/// 渲染后的 Markdown 文档视图：标题、清单、引用、代码、表格、分隔线、本地图片。
+/// 渲染后的 Markdown 文档视图：按暖灰设计语言做阅读排版——
+/// 限定阅读宽度、标题层级、舒适行距、代码块语言栏与复制、表格斑马纹、引用底色块。
 struct MarkdownDocumentView: View {
     let text: String
     let palette: AppPalette
@@ -238,12 +239,14 @@ struct MarkdownDocumentView: View {
     @State private var parsedText: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(blocks) { block in
                 blockView(block)
             }
         }
+        .frame(maxWidth: 800, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .textSelection(.enabled)
         .task(id: text) {
             guard parsedText != text else { return }
             let source = text
@@ -260,60 +263,59 @@ struct MarkdownDocumentView: View {
     private func blockView(_ block: MarkdownBlock) -> some View {
         switch block.kind {
         case let .heading(level):
-            inlineText(block.inlines, size: headingSize(level), weight: .semibold)
-                .padding(.top, level <= 2 ? 6 : 2)
+            VStack(alignment: .leading, spacing: 7) {
+                inlineText(block.inlines, size: headingSize(level), weight: level <= 2 ? .bold : .semibold)
+                    .lineSpacing(3)
+                if level <= 2 {
+                    Divider().overlay(palette.border.opacity(0.55))
+                }
+            }
+            .padding(.top, level == 1 ? 14 : 10)
+            .padding(.bottom, 8)
         case .paragraph:
-            inlineText(block.inlines, size: 14)
-                .lineSpacing(4)
+            inlineText(block.inlines, size: 15)
+                .lineSpacing(5)
+                .padding(.bottom, 12)
         case let .listItem(ordered, ordinal, delimiter, indent):
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 9) {
                 Text(ordered ? "\(ordinal)\(delimiter)" : "•")
-                    .font(.system(size: 14))
-                    .foregroundStyle(palette.secondaryText)
-                    .frame(minWidth: 20, alignment: .trailing)
-                inlineText(block.inlines, size: 14)
-                    .lineSpacing(3)
+                    .font(.system(size: 15, weight: ordered ? .medium : .regular))
+                    .foregroundStyle(ordered ? palette.secondaryText : palette.accent.opacity(0.75))
+                    .frame(minWidth: 22, alignment: .trailing)
+                inlineText(block.inlines, size: 15)
+                    .lineSpacing(4)
             }
-            .padding(.leading, CGFloat(indent) * 18)
+            .padding(.leading, CGFloat(indent) * 22)
+            .padding(.bottom, 6)
         case .blockQuote:
-            HStack(alignment: .top, spacing: 10) {
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(palette.accent.opacity(0.55))
+            HStack(alignment: .top, spacing: 11) {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(palette.accent.opacity(0.5))
                     .frame(width: 3)
-                inlineText(block.inlines, size: 14)
-                    .lineSpacing(3)
+                inlineText(block.inlines, size: 14.5)
+                    .lineSpacing(4)
                     .foregroundStyle(palette.secondaryText)
             }
-            .padding(.vertical, 2)
+            .padding(.horizontal, 13).padding(.vertical, 11)
+            .background(palette.text.opacity(0.035), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(.bottom, 12)
         case let .code(language):
-            VStack(alignment: .leading, spacing: 0) {
-                if let language, !language.isEmpty {
-                    Text(language)
-                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                        .foregroundStyle(codePalette.secondary)
-                        .padding(.horizontal, 12).padding(.vertical, 5)
-                }
-                ScrollView(.horizontal) {
-                    Text(block.raw)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(codePalette.foreground)
-                        .textSelection(.enabled)
-                        .padding(12)
-                }
-            }
-            .background(codePalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            MarkdownCodeBlockView(code: block.raw, language: language, palette: codePalette)
+                .padding(.bottom, 14)
         case let .table(headers, rows):
             tableView(headers: headers, rows: rows)
+                .padding(.bottom, 14)
         case .thematicBreak:
             Divider().overlay(palette.border.opacity(0.7))
-                .padding(.vertical, 4)
+                .padding(.vertical, 16)
         case let .image(url, alt):
             MarkdownImageView(reference: url, alt: alt, baseURL: baseURL, palette: palette)
+                .padding(.bottom, 12)
         }
     }
 
     private func headingSize(_ level: Int) -> CGFloat {
-        switch level { case 1: 24; case 2: 20; case 3: 17; case 4: 15; case 5: 14; default: 13 }
+        switch level { case 1: 26; case 2: 21; case 3: 17; case 4: 15; case 5: 14; default: 13 }
     }
 
     private func inlineText(_ inlines: [MarkdownInline], size: CGFloat, weight: Font.Weight? = nil) -> Text {
@@ -328,12 +330,15 @@ struct MarkdownDocumentView: View {
             case .italic: part.inlinePresentationIntent = .emphasized
             case .boldItalic: part.inlinePresentationIntent = [.stronglyEmphasized, .emphasized]
             case .code:
-                part.font = .system(size: size - 1, design: .monospaced)
+                part.font = .system(size: size - 1.5, design: .monospaced)
                 part.inlinePresentationIntent = .code
-                part.backgroundColor = palette.text.opacity(0.06)
-            case .strikethrough: part.strikethroughStyle = .single
+                part.backgroundColor = palette.text.opacity(0.07)
+            case .strikethrough:
+                part.strikethroughStyle = .single
+                part.foregroundColor = palette.secondaryText
             case let .link(url):
                 part.foregroundColor = palette.accent
+                part.underlineStyle = .single
                 if let target = URL(string: url) { part.link = target }
             }
             result += part
@@ -348,25 +353,79 @@ struct MarkdownDocumentView: View {
                     GridRow {
                         ForEach(Array(headers.enumerated()), id: \.offset) { _, cell in
                             inlineText(cell, size: 13, weight: .semibold)
-                                .padding(.horizontal, 10).padding(.vertical, 7)
+                                .padding(.horizontal, 13).padding(.vertical, 9)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                     .background(palette.text.opacity(0.05))
-                    Divider()
+                    Divider().overlay(palette.border.opacity(0.6))
                 }
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     GridRow {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                            inlineText(cell, size: 13)
-                                .padding(.horizontal, 10).padding(.vertical, 6)
+                            inlineText(cell, size: 13.5)
+                                .lineSpacing(2)
+                                .padding(.horizontal, 13).padding(.vertical, 8)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    Divider()
+                    .background(index % 2 == 1 ? palette.text.opacity(0.022) : .clear)
+                    if index < rows.count - 1 {
+                        Divider().overlay(palette.border.opacity(0.35))
+                    }
                 }
             }
         }
-        .background(palette.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(palette.border.opacity(0.6), lineWidth: 1))
+        .background(palette.surface.opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(palette.border.opacity(0.65), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// 代码块：语言标签栏 + 复制入口，代码配色独立于应用主题。
+private struct MarkdownCodeBlockView: View {
+    let code: String
+    let language: String?
+    let palette: CodePalette
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: "chevron.left.forwardslash.chevron.right")
+                    .font(.system(size: 9.5, weight: .medium))
+                Text(language?.isEmpty == false ? language! : "代码")
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                Spacer()
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(code, forType: .string)
+                    copied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                } label: {
+                    Label(copied ? "已复制" : "复制", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .frame(height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("复制代码")
+            }
+            .foregroundStyle(palette.secondary)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(palette.secondary.opacity(0.08))
+            ScrollView(.horizontal) {
+                Text(code)
+                    .font(.system(size: 13, design: .monospaced))
+                    .lineSpacing(4)
+                    .foregroundStyle(palette.foreground)
+                    .textSelection(.enabled)
+                    .padding(12)
+            }
+        }
+        .background(palette.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(palette.selection.opacity(0.62), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -386,6 +445,8 @@ private struct MarkdownImageView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: 360, alignment: .leading)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(palette.border.opacity(0.5), lineWidth: 1))
             } else if failed || resolvedURL == nil {
                 Label(alt.isEmpty ? reference : alt, systemImage: "photo")
                     .font(.system(size: 12))

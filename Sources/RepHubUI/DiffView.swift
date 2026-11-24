@@ -282,7 +282,7 @@ public struct DiffView: View {
                     ScrollView {
                         MarkdownDocumentView(text: text, palette: appPalette, codePalette: palette,
                                              baseURL: model.filePreview?.systemPreviewURL?.deletingLastPathComponent())
-                            .padding(16)
+                            .padding(.horizontal, 26).padding(.vertical, 22)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .background(appPalette.background)
