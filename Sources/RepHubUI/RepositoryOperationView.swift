@@ -58,7 +58,7 @@ struct RepositoryOperationView: View {
                 .frame(width: 30, height: 30)
                 .background(palette.selection.opacity(0.65), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.operationResult == nil ? "更新工作区" : "操作结果")
+                Text(model.operationResult == nil ? "获取与更新" : "操作结果")
                     .font(.system(size: 15, weight: .semibold))
                 Text(model.isOperationInProgress
                      ? "一次只更新一个版本控制来源"
@@ -66,6 +66,14 @@ struct RepositoryOperationView: View {
                     .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
             }
             Spacer()
+            // 主操作放在顶部，打开即可见；底部只保留取消，避免两个同名按钮。
+            if model.operationResult == nil && !model.isOperationInProgress {
+                Button(selectedKind.title) {
+                    if let binding = selectedBinding { model.performOperation(selectedKind, on: binding) }
+                }
+                .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary))
+                .disabled(selectedBinding == nil || !supportedKinds.contains(selectedKind) || model.isWorkspaceMutationLocked)
+            }
             if !model.isOperationInProgress {
                 Button(action: dismiss) {
                     Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
@@ -118,11 +126,6 @@ struct RepositoryOperationView: View {
             Spacer()
             Button("取消", action: dismiss)
                 .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet))
-            Button(selectedKind.title) {
-                if let binding = selectedBinding { model.performOperation(selectedKind, on: binding) }
-            }
-            .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary))
-            .disabled(selectedBinding == nil || !supportedKinds.contains(selectedKind) || model.isWorkspaceMutationLocked)
         }
     }
 

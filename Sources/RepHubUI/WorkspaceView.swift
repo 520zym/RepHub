@@ -321,10 +321,11 @@ public struct WorkspaceView: View {
                     .disabled(!model.canRestoreRepositoryMigration)
                 }
                 if model.isLoading { ProgressView().controlSize(.small) }
-                Button(action: model.refresh) { Label("刷新", systemImage: "arrow.clockwise").labelStyle(.iconOnly) }
+                Button(action: model.refresh) { Label("刷新", systemImage: "arrow.clockwise").labelStyle(.titleAndIcon) }
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet))
                     .accessibilityLabel("刷新")
-                    .disabled(model.selectedBinding == nil || model.isLoading || model.isInteractionLocked).help("刷新仓库 · ⌘R")
+                    .disabled(model.selectedBinding == nil || model.isLoading || model.isInteractionLocked)
+                    .help("重新读取工作区变更、分支与同步状态，不会修改任何文件 · ⌘R")
                 if model.selectedBinding?.capabilities.contains(.fetch) == true {
                     Menu {
                         Button("获取远端…") { model.showOperation(.fetch) }
@@ -348,10 +349,16 @@ public struct WorkspaceView: View {
                         .disabled(model.isWorkspaceMutationLocked)
                         .help("查看推送目标并确认发布")
                 }
-                Button(action: model.requestCommit) { Label("提交", systemImage: "checkmark.circle").labelStyle(.titleAndIcon) }
+                Button {
+                    if model.section == .workingCopy && model.showsCommitInspector {
+                        model.showsCommitInspector = false
+                    } else {
+                        model.requestCommit()
+                    }
+                } label: { Label("提交", systemImage: "checkmark.circle").labelStyle(.titleAndIcon) }
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .secondary, compact: true))
                     .disabled(model.isWorkspaceMutationLocked || commitBindings.isEmpty)
-                    .help("准备提交所选改动")
+                    .help("展开或收起右侧「准备提交」区域")
                 Button { model.showAIReview(revision: model.section == .history ? model.selectedRevisionID : nil) } label: { Label("AI 审查", systemImage: "sparkles").labelStyle(.titleAndIcon) }
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet))
                     .accessibilityLabel("AI 审查")
@@ -369,7 +376,7 @@ public struct WorkspaceView: View {
     /// 工具栏中间的视图切换、右侧操作与仓库菜单均需保留；其余空间交给分支名。
     /// 值仅为可收缩的上限，不会放大短分支名；后台迁移徽标出现时额外预留其宽度。
     private func branchLabelWidth(in windowWidth: CGFloat) -> CGFloat {
-        var reserved: CGFloat = 820
+        var reserved: CGFloat = 860
         if model.hasBackgroundMigration { reserved += 150 }
         return min(360, max(0, windowWidth - reserved))
     }

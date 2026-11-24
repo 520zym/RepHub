@@ -49,6 +49,17 @@ struct RecentRepositoriesView: View {
     var maximumHeight: CGFloat? = 264
     var openInNewWindow: ((URL) -> Void)? = nil
     @State private var contentHeight: CGFloat = 0
+    @State private var filter = ""
+
+    private var filteredEntries: [RecentRepository] {
+        let query = filter.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return store.entries }
+        return store.entries.filter {
+            $0.name.localizedCaseInsensitiveContains(query)
+                || $0.displayPath.localizedCaseInsensitiveContains(query)
+                || $0.path.localizedCaseInsensitiveContains(query)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -59,9 +70,16 @@ struct RecentRepositoriesView: View {
                     .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true))
                     .help("仅清空列表，不删除本地文件夹")
             }
+            WorkbenchSearchField("搜索最近打开的仓库…", text: $filter, palette: palette)
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    ForEach(store.entries) { repository in
+                    if filteredEntries.isEmpty {
+                        Text("没有匹配的最近记录")
+                            .font(.system(size: 12)).foregroundStyle(palette.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12).padding(.vertical, 10)
+                    }
+                    ForEach(filteredEntries) { repository in
                         RecentRepositoryRow(repository: repository, palette: palette,
                                             open: { open(repository) }, remove: { store.remove(repository) },
                                             openInNewWindow: openInNewWindow.map { action in
