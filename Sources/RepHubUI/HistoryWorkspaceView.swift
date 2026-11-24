@@ -714,7 +714,7 @@ private struct HistoryRevisionTable: View {
                 Text(revision.author).lineLimit(1).truncationMode(.tail)
                 if !compact {
                     Text("·")
-                    Text(revision.date.formatted(date: .numeric, time: .shortened)).lineLimit(1).fixedSize()
+                    Text(revision.date.formatted(date: .numeric, time: .shortened)).lineLimit(1)
                     Text("·")
                 }
                 Text(revision.shortID).font(.system(size: 10.5, design: .monospaced)).lineLimit(1).fixedSize()
@@ -756,7 +756,7 @@ private struct HistoryRevisionTable: View {
                         .background(palette.text.opacity(0.05), in: Capsule())
                 }
             }
-            .fixedSize(horizontal: true, vertical: false)
+            .frame(maxWidth: 170, alignment: .leading)
             .help(references.joined(separator: "\n"))
         }
     }
