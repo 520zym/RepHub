@@ -121,7 +121,7 @@ struct RepositorySetupView: View {
                 VStack(spacing: 8) {
                     inlineField("用户名", text: $model.username)
                     HStack(spacing: 10) {
-                        Text("密码").font(.system(size: 12)).foregroundStyle(palette.secondaryText).frame(width: 44, alignment: .leading)
+                        Text("密码").font(.system(size: 12)).foregroundStyle(palette.secondaryText).frame(width: 82, alignment: .leading)
                         SecureField("仅本次会话使用", text: $model.password).textFieldStyle(.plain)
                     }
                     .padding(.horizontal, 10).frame(height: 30)
@@ -167,20 +167,27 @@ struct RepositorySetupView: View {
     }
 
     private func outcome(_ result: RepositorySetupResult) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label(result.summary, systemImage: outcomeIcon(result.outcome))
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(outcomeColor(result.outcome))
-            if !result.details.isEmpty {
-                Text(result.details).font(.system(size: 12)).foregroundStyle(palette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            }
-            if let backup = result.backupDirectory {
-                Text("原文件夹备份：\(backup.path)").font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(palette.secondaryText).textSelection(.enabled)
-            }
-            if result.outcome == .unknown {
-                Text("结果尚未确认，请重新打开该文件夹核对；不要直接重复初始化。")
-                    .font(.system(size: 12)).foregroundStyle(palette.removed)
+        // 失败详情可能很长；详情滚动、底栏固定，主按钮始终可达。
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Label(result.summary, systemImage: outcomeIcon(result.outcome))
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(outcomeColor(result.outcome))
+                    if !result.details.isEmpty {
+                        Text(result.details).font(.system(size: 12)).foregroundStyle(palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    }
+                    if let backup = result.backupDirectory {
+                        Text("原文件夹备份：\(backup.path)").font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(palette.secondaryText).textSelection(.enabled)
+                    }
+                    if result.outcome == .unknown {
+                        Text("结果尚未确认，请重新打开该文件夹核对；不要直接重复初始化。")
+                            .font(.system(size: 12)).foregroundStyle(palette.removed)
+                    }
+                }
+                .padding(22)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack {
                 Spacer()
@@ -191,8 +198,10 @@ struct RepositorySetupView: View {
                     Button("完成", action: dismiss).buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary))
                 }
             }
+            .padding(.horizontal, 22).padding(.vertical, 16)
+            .background(palette.surface)
         }
-        .padding(22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var providerBinding: Binding<ProviderID> {

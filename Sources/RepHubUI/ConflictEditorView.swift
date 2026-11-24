@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import DesignSystem
 import RepositoryApplication
@@ -32,13 +33,23 @@ struct ConflictEditorView: View {
             content
             footer
         }
-        .workbenchSheet(minWidth: 920, idealWidth: 1120, minHeight: 650, idealHeight: 760)
+        .workbenchSheet(minWidth: 920, idealWidth: sheetWidth, minHeight: 650, idealHeight: sheetHeight)
         .background(palette.background)
         .foregroundStyle(palette.text)
         .tint(palette.accent)
         .interactiveDismissDisabled(model.phase == .saving)
         .task { model.load() }
         .onChange(of: model.isBusy, initial: true) { _, busy in onBusyChange?(busy) }
+    }
+
+    /// 首次呈现按可用屏幕确定尺寸，避免小屏初始 sheet 超屏、底部操作栏不可达。
+    private var sheetWidth: CGFloat {
+        let availableWidth = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.width ?? 1_260
+        return min(1_120, max(920, availableWidth - 80))
+    }
+    private var sheetHeight: CGFloat {
+        let availableHeight = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.height ?? 820
+        return min(760, max(650, availableHeight - 110))
     }
 
     private var header: some View {

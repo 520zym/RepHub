@@ -207,7 +207,10 @@ public struct WorkspaceView: View {
     }
 
     private func workingCopyEditor(palette: AppPalette) -> some View {
-        SoftHorizontalSplit(initialWidth: 340, minimumFixed: 200, flexibleMinimum: 430,
+        // 打开提交面板时，右侧需容纳内层分栏的双方下限（260 + 390），
+        // 否则内层固定侧会被压到几十点宽而静默裁切。
+        SoftHorizontalSplit(initialWidth: 340, minimumFixed: 200,
+            flexibleMinimum: model.showsCommitInspector ? 650 : 430,
             storageKey: "workspace.soft-v3.files") {
             WorkspaceFileTreeView(model: model, palette: palette, showsBindingPicker: true,
                                   selectedChangePaths: selectedChangePaths)

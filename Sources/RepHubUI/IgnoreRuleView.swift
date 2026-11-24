@@ -87,7 +87,7 @@ public struct IgnoreRuleView: View {
     }
     public var body: some View {
         VStack(spacing: 0) {
-            HStack { VStack(alignment: .leading, spacing: 3) { Text("添加忽略规则").font(.headline); Text("规则只写入本地工作副本，不会自动提交。 ").font(.caption).foregroundStyle(palette.secondaryText) }; Spacer(); Button("关闭", action: dismiss).disabled(model.isBusy) }
+            HStack { VStack(alignment: .leading, spacing: 3) { Text("添加忽略规则").font(.headline); Text("规则只写入本地工作副本，不会自动提交。 ").font(.caption).foregroundStyle(palette.secondaryText) }; Spacer(); Button("关闭", action: dismiss).buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet)).disabled(model.isBusy) }
                 .padding(18).background(palette.surface)
             switch model.phase {
             case .loading: ProgressView("正在读取未跟踪文件…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -118,11 +118,26 @@ public struct IgnoreRuleView: View {
                 if model.phase == .previewing { ProgressView("正在生成写入预览…") }
                 else if let preview = model.preview {
                     Text(preview.targetDescription).font(.caption.weight(.semibold))
-                    Text(preview.after.isEmpty ? "（将清空规则）" : preview.after).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(8).background(palette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    // 长规则全文在固定区域内滚动，不再溢出覆盖错误提示与操作按钮。
+                    ScrollView {
+                        Text(preview.after.isEmpty ? "（将清空规则）" : preview.after)
+                            .font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .padding(8)
+                    }
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 } else { Spacer() }
-                if let error = model.errorMessage { Text(error).font(.caption).foregroundStyle(.red) }
-                HStack { Spacer(); Button("预览") { model.buildPreview() }.disabled(model.isBusy || model.request() == nil); Button("写入规则") { model.apply(completed: completed) }.buttonStyle(.borderedProminent).disabled(model.isBusy || model.request() == nil) }
+                if let error = model.errorMessage { Text(error).font(.caption).foregroundStyle(palette.removed) }
+                HStack {
+                    Spacer()
+                    Button("预览") { model.buildPreview() }
+                        .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .secondary))
+                        .disabled(model.isBusy || model.request() == nil)
+                    Button("写入规则") { model.apply(completed: completed) }
+                        .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .primary))
+                        .disabled(model.isBusy || model.request() == nil)
+                }
             }.padding(18)
         }
     }

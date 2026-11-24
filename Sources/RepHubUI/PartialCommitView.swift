@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import DesignSystem
 import RepositoryApplication
@@ -34,10 +35,20 @@ public struct PartialCommitView: View {
             Divider().opacity(0.25)
             footer.padding(16)
         }
-        .workbenchSheet(minWidth: 900, idealWidth: 1080, minHeight: 620, idealHeight: 740)
+        .workbenchSheet(minWidth: 900, idealWidth: sheetWidth, minHeight: 620, idealHeight: sheetHeight)
         .background(palette.background).foregroundStyle(palette.text)
         .task { model.load() }
         .onChange(of: model.isBusy, initial: true) { _, busy in onBusyChange?(busy) }
+    }
+
+    /// 首次呈现按可用屏幕确定尺寸，避免小屏初始 sheet 超屏、底部操作栏不可达。
+    private var sheetWidth: CGFloat {
+        let availableWidth = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.width ?? 1_260
+        return min(1_080, max(900, availableWidth - 80))
+    }
+    private var sheetHeight: CGFloat {
+        let availableHeight = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.height ?? 820
+        return min(740, max(620, availableHeight - 110))
     }
 
     @ViewBuilder private var content: some View {

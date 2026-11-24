@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import DesignSystem
 import VersionControlCore
@@ -42,7 +43,7 @@ struct RepositoryMigrationView: View {
                 newDirectoryContent
             }
         }
-        .workbenchSheet(minWidth: 760, idealWidth: 930, minHeight: 580, idealHeight: 760)
+        .workbenchSheet(minWidth: 760, idealWidth: sheetWidth, minHeight: 580, idealHeight: sheetHeight)
         .background(palette.background)
         .foregroundStyle(palette.text)
         .sheet(isPresented: $model.isShowingResumePicker) {
@@ -50,6 +51,16 @@ struct RepositoryMigrationView: View {
                                   resume: model.resume, remove: model.removeResumeRecord,
                                   choose: model.chooseResumeCheckpoint, dismiss: model.dismissResumePicker)
         }
+    }
+
+    /// 首次呈现按可用屏幕确定尺寸，与获取向导一致，避免小屏初始 sheet 超屏。
+    private var sheetWidth: CGFloat {
+        let availableWidth = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.width ?? 1_260
+        return min(930, max(760, availableWidth - 80))
+    }
+    private var sheetHeight: CGFloat {
+        let availableHeight = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame.height ?? 820
+        return min(760, max(580, availableHeight - 110))
     }
 
     private var newDirectoryContent: some View {

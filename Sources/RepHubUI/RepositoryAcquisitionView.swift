@@ -338,8 +338,12 @@ struct RepositoryAcquisitionView: View {
             WorkbenchSearchField("筛选已读取的目录或文件", text: $remoteDirectoryFilter, palette: palette)
             GeometryReader { proxy in
                 let showsSummary = proxy.size.width >= 600
+                let browserWidth = showsSummary ? proxy.size.width - 245 - WorkbenchLayout.sectionGap : proxy.size.width
+                // 名称列可用宽度不足时逐级收起更新时间／提交人列，避免目录名被固定列挤到零宽。
+                let showsDateColumn = browserWidth >= 520
+                let showsAuthorColumn = browserWidth >= 370
                 HStack(alignment: .top, spacing: WorkbenchLayout.sectionGap) {
-                    directoryBrowser
+                    directoryBrowser(showsAuthorColumn: showsAuthorColumn, showsDateColumn: showsDateColumn)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     if showsSummary { selectedDirectorySummary }
                 }
@@ -351,12 +355,12 @@ struct RepositoryAcquisitionView: View {
         .padding(WorkbenchLayout.cardInset)
     }
 
-    @ViewBuilder private var directoryBrowser: some View {
+    @ViewBuilder private func directoryBrowser(showsAuthorColumn: Bool, showsDateColumn: Bool) -> some View {
         if let rootURL = model.rootListingURL, let listing = model.listings[rootURL] {
             RemoteDirectoryTree(listing: listing, listings: model.listings, expandedURLs: model.expandedURLs,
                                 selectedURL: model.selectedRemoteURL, palette: palette,
-                                filter: remoteDirectoryFilter, toggle: model.toggleDirectory,
-                                toggleRoot: model.toggleRootDirectory, select: model.selectDirectory)
+                                filter: remoteDirectoryFilter, showsAuthorColumn: showsAuthorColumn, showsDateColumn: showsDateColumn,
+                                toggle: model.toggleDirectory, toggleRoot: model.toggleRootDirectory, select: model.selectDirectory)
                 .background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         } else {
             VStack(spacing: 10) {
@@ -677,6 +681,8 @@ private struct RemoteDirectoryTree: View {
     let selectedURL: String?
     let palette: AppPalette
     let filter: String
+    let showsAuthorColumn: Bool
+    let showsDateColumn: Bool
     let toggle: (RemoteDirectoryEntry) -> Void
     let toggleRoot: () -> Void
     let select: (String) -> Void
@@ -691,6 +697,7 @@ private struct RemoteDirectoryTree: View {
                         RemoteDirectoryChildren(
                             entries: listing.entries, listings: listings, expandedURLs: expandedURLs,
                             selectedURL: selectedURL, palette: palette, filter: filter,
+                            showsAuthorColumn: showsAuthorColumn, showsDateColumn: showsDateColumn,
                             toggle: toggle, select: select, depth: 1
                         )
                     }
@@ -704,11 +711,16 @@ private struct RemoteDirectoryTree: View {
         HStack(spacing: 0) {
             Text("目录名称").frame(maxWidth: .infinity, alignment: .leading)
             Text("最近修订").frame(width: RemoteDirectoryColumns.revision, alignment: .leading)
-            Text("提交人").frame(width: RemoteDirectoryColumns.author, alignment: .leading)
-            Text("更新时间").frame(width: RemoteDirectoryColumns.date, alignment: .leading)
+            if showsAuthorColumn {
+                Text("提交人").frame(width: RemoteDirectoryColumns.author, alignment: .leading)
+            }
+            if showsDateColumn {
+                Text("更新时间").frame(width: RemoteDirectoryColumns.date, alignment: .leading)
+            }
         }
         .font(.system(size: 12, weight: .medium)).foregroundStyle(palette.secondaryText)
-        .padding(.horizontal, 18).frame(height: 38)
+        // 与数据行对齐：名称列起点让出箭头与图标位，右缘与行内尾部留白一致。
+        .padding(.leading, 54).padding(.trailing, 20).frame(height: 38)
         .background(palette.background.opacity(0.72))
     }
 
@@ -744,8 +756,12 @@ private struct RemoteDirectoryTree: View {
     private func metadataColumns(for entry: RemoteDirectoryEntry?) -> some View {
         Group {
             metadataValue(entry?.latestRevision.map { "r\($0)" }).frame(width: RemoteDirectoryColumns.revision, alignment: .leading)
-            metadataValue(entry?.latestAuthor).frame(width: RemoteDirectoryColumns.author, alignment: .leading)
-            metadataValue(entry?.latestDate.map(RemoteDirectoryColumns.numericDate)).frame(width: RemoteDirectoryColumns.date, alignment: .leading)
+            if showsAuthorColumn {
+                metadataValue(entry?.latestAuthor).frame(width: RemoteDirectoryColumns.author, alignment: .leading)
+            }
+            if showsDateColumn {
+                metadataValue(entry?.latestDate.map(RemoteDirectoryColumns.numericDate)).frame(width: RemoteDirectoryColumns.date, alignment: .leading)
+            }
         }
     }
 
@@ -780,6 +796,8 @@ private struct RemoteDirectoryChildren: View {
     let selectedURL: String?
     let palette: AppPalette
     let filter: String
+    let showsAuthorColumn: Bool
+    let showsDateColumn: Bool
     let toggle: (RemoteDirectoryEntry) -> Void
     let select: (String) -> Void
     let depth: Int
@@ -791,6 +809,7 @@ private struct RemoteDirectoryChildren: View {
                 RemoteDirectoryChildren(
                     entries: child.entries, listings: listings, expandedURLs: expandedURLs,
                     selectedURL: selectedURL, palette: palette, filter: filter,
+                    showsAuthorColumn: showsAuthorColumn, showsDateColumn: showsDateColumn,
                     toggle: toggle, select: select, depth: depth + 1
                 )
             }
@@ -858,8 +877,12 @@ private struct RemoteDirectoryChildren: View {
     private func metadataColumns(for entry: RemoteDirectoryEntry) -> some View {
         Group {
             metadataValue(entry.latestRevision.map { "r\($0)" }).frame(width: RemoteDirectoryColumns.revision, alignment: .leading)
-            metadataValue(entry.latestAuthor).frame(width: RemoteDirectoryColumns.author, alignment: .leading)
-            metadataValue(entry.latestDate.map(RemoteDirectoryColumns.numericDate)).frame(width: RemoteDirectoryColumns.date, alignment: .leading)
+            if showsAuthorColumn {
+                metadataValue(entry.latestAuthor).frame(width: RemoteDirectoryColumns.author, alignment: .leading)
+            }
+            if showsDateColumn {
+                metadataValue(entry.latestDate.map(RemoteDirectoryColumns.numericDate)).frame(width: RemoteDirectoryColumns.date, alignment: .leading)
+            }
         }
     }
 
