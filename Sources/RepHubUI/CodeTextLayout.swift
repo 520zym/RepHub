@@ -7,6 +7,8 @@ import AppKit
 enum CodeTextLayout {
     static let fontSize: CGFloat = 13
     static let lineHeight: CGFloat = 24
+    /// 文本容器内边距：纵向只留少量呼吸空间，避免首行上方空出近一行高度。
+    static let containerInset = NSSize(width: 8, height: 4)
 
     static var font: NSFont {
         NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)

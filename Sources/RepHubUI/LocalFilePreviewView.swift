@@ -37,7 +37,7 @@ struct LocalFilePreviewView: NSViewRepresentable {
         textView.isRichText = false
         textView.importsGraphics = false
         textView.drawsBackground = true
-        textView.textContainerInset = NSSize(width: 8, height: 14)
+        textView.textContainerInset = CodeTextLayout.containerInset
         textView.minSize = .zero
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.isHorizontallyResizable = true

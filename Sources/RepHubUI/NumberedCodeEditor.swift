@@ -49,7 +49,7 @@ struct NumberedCodeEditor: NSViewRepresentable {
         textView.autoresizingMask = []
         textView.minSize = .zero
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        textView.textContainerInset = NSSize(width: 8, height: 14)
+        textView.textContainerInset = CodeTextLayout.containerInset
         textView.textContainer?.widthTracksTextView = false
         textView.textContainer?.containerSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.font = font
