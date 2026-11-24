@@ -272,7 +272,8 @@ private struct AuthorDirectorySettingsContent: View {
     @Environment(\.colorScheme) private var colorScheme
     var body: some View {
         MigrationAuthorDirectorySettingsView(store: store,
-            palette: appearance.palette(for: appearance.preferredColorScheme ?? colorScheme))
+            palette: appearance.palette(for: appearance.preferredColorScheme ?? colorScheme),
+            showsCloseButton: false)
     }
 }
 

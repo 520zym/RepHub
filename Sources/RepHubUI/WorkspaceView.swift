@@ -367,9 +367,11 @@ public struct WorkspaceView: View {
     }
 
     /// 工具栏中间的视图切换、右侧操作与仓库菜单均需保留；其余空间交给分支名。
-    /// 值仅为可收缩的上限，不会放大短分支名，因此宽窗口会采用文字的自然完整宽度。
+    /// 值仅为可收缩的上限，不会放大短分支名；后台迁移徽标出现时额外预留其宽度。
     private func branchLabelWidth(in windowWidth: CGFloat) -> CGFloat {
-        max(0, windowWidth - 820)
+        var reserved: CGFloat = 820
+        if model.hasBackgroundMigration { reserved += 150 }
+        return min(360, max(0, windowWidth - reserved))
     }
 
     private var recentRepositoryErrorBinding: Binding<Bool> {

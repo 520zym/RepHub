@@ -7,14 +7,17 @@ import VersionControlCore
 public struct MigrationAuthorDirectorySettingsView: View {
     @Bindable private var store: MigrationAuthorDirectoryStore
     private let palette: AppPalette
+    /// 作为设置页内嵌 Tab 时没有可关闭的呈现上下文，隐藏关闭按钮避免死控件。
+    private let showsCloseButton: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var suffix = ""
     @State private var message: String?
 
-    public init(store: MigrationAuthorDirectoryStore, palette: AppPalette) {
+    public init(store: MigrationAuthorDirectoryStore, palette: AppPalette, showsCloseButton: Bool = true) {
         self.store = store
         self.palette = palette
+        self.showsCloseButton = showsCloseButton
     }
 
     public var body: some View {
@@ -46,8 +49,10 @@ public struct MigrationAuthorDirectorySettingsView: View {
                     .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
             }
             Spacer()
-            Button { dismiss() } label: { Image(systemName: "xmark") }
-                .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true)).accessibilityLabel("关闭作者通讯录")
+            if showsCloseButton {
+                Button { dismiss() } label: { Image(systemName: "xmark") }
+                    .buttonStyle(WorkbenchButtonStyle(palette: palette, role: .quiet, compact: true)).accessibilityLabel("关闭作者通讯录")
+            }
         }
         .padding(.horizontal, 20).padding(.vertical, 15).background(palette.surface)
     }
@@ -73,8 +78,8 @@ public struct MigrationAuthorDirectorySettingsView: View {
                         Button("@\(value)") { setDefault(value) }
                             .buttonStyle(WorkbenchButtonStyle(palette: palette, role: value == store.defaultEmailSuffix ? .primary : .secondary, compact: true))
                         if value != "authors.invalid" {
-                            Button { removeSuffix(value) } label: { Image(systemName: "xmark.circle.fill") }
-                                .buttonStyle(.plain).foregroundStyle(palette.secondaryText).accessibilityLabel("移除 @\(value)")
+                            Button { removeSuffix(value) } label: { Image(systemName: "xmark.circle.fill").frame(width: 24, height: 24).contentShape(Rectangle()) }
+                                .buttonStyle(.plain).foregroundStyle(palette.secondaryText).accessibilityLabel("移除 @\(value)").help("移除 @\(value)")
                         }
                     }
                 }
@@ -139,7 +144,7 @@ private struct MigrationAuthorContactEditorRow: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.source.isEmpty ? "SVN 未知作者" : record.source).font(.system(size: 12, weight: .semibold, design: .monospaced))
-                Text(record.scope).font(.system(size: 10, design: .monospaced)).foregroundStyle(palette.secondaryText).lineLimit(1).truncationMode(.middle)
+                Text(record.scope).font(.system(size: 10, design: .monospaced)).foregroundStyle(palette.secondaryText).lineLimit(1).truncationMode(.middle).help(record.scope)
             }.frame(width: 205, alignment: .leading)
             TextField("Git 名称", text: $name).textFieldStyle(.roundedBorder)
             TextField("邮箱", text: $email).textFieldStyle(.roundedBorder)

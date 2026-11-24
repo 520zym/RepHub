@@ -24,7 +24,7 @@ struct RepositoryTransferProgressView: View {
             if showsFileRecords { recordList }
             HStack {
                 if progress.isActive {
-                    activityStatus
+                    activityStatus.layoutPriority(-1)
                 }
                 Spacer()
                 if let cancel {
@@ -186,6 +186,8 @@ struct RepositoryTransferProgressView: View {
             let idleSeconds = max(0, Int(context.date.timeIntervalSince(origin)))
             let elapsedSeconds = max(0, Int(context.date.timeIntervalSince(progress.startedAt ?? context.date)))
             Text("已用 \(elapsedSeconds) 秒 · \(idleDescription(idleSeconds))")
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
         .font(.system(size: 11)).foregroundStyle(palette.secondaryText)
     }

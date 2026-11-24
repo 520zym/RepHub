@@ -48,6 +48,7 @@ struct RecentRepositoriesView: View {
     /// 欢迎页可限制高度；打开仓库窗口传 nil，由父布局分配剩余空间。
     var maximumHeight: CGFloat? = 264
     var openInNewWindow: ((URL) -> Void)? = nil
+    @State private var contentHeight: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -68,8 +69,10 @@ struct RecentRepositoriesView: View {
                                             })
                     }
                 }
+                // 按实际内容高度收缩，辅助功能字号放大时不再按固定行高裁切末行。
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
-            .frame(height: maximumHeight.map { min($0, max(0, CGFloat(store.entries.count) * 60 - 4)) })
+            .frame(height: maximumHeight.map { min($0, contentHeight) })
             .frame(maxHeight: maximumHeight == nil ? .infinity : nil, alignment: .top)
         }
     }
