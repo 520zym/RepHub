@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:RepHub}",
+            "name": "Debug RepHub",
+            "target": "RepHub",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug RepHub"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:RepHub}",
+            "name": "Release RepHub",
+            "target": "RepHub",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release RepHub"
+        }
+    ]
+}

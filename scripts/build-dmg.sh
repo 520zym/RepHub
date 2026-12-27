@@ -29,6 +29,10 @@ RepHub 安装
 
 需要 macOS 26 或更新版本；Git、SVN 使用本机已安装的工具。
 此安装包使用本机临时签名，尚未经过 Apple 公证。
+如果从浏览器或 AirDrop 传输过来，首次打开可能被 Gatekeeper 拦截，
+可在终端执行下面的命令去掉隔离标记，然后正常双击启动：
+
+    xattr -dr com.apple.quarantine /Applications/RepHub.app
 EOF
 
 /usr/bin/hdiutil create -srcfolder "$payload" -volname "RepHub 安装" \

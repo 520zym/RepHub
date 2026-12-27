@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepHub — 差异优先工作台</title>
+<style>
+:root{
+--canvas:#eceee9;--rail:#f4f5f1;--paper:#ffffff;--dock:#f1f3ec;
+--ink:#242b26;--sub:#5f6a61;--faint:#6b7668;
+--hover:#e7eae2;--sel:#dfece2;--sel-ink:#1d5c3f;
+--green:#22684a;--green-bg:#e9f3ec;--red:#a84e53;--red-bg:#fbecec;
+--code:#fcfdfb;--kw:#7d5596;--fn:#2f6690;--str:#8a6534;--cmt:#6d7d68;
+--mono:"SFMono-Regular",ui-monospace,Consolas,Menlo,monospace;
+--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.5 var(--ui);color:var(--ink);background:var(--canvas);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;border-radius:7px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button:hover{background:var(--hover)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+button:disabled{opacity:.38;cursor:not-allowed}
+button.solid{background:var(--ink);color:#fff;font-weight:550;padding:9px 18px}
+button.solid:hover{background:#3a453c}
+button.tint{background:#e6e9e0}
+button.ghost-green{color:var(--green)}
+button.icon{width:32px;height:32px;padding:7px}
+svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+input,select,textarea{background:#e8ebe2;border:0;border-radius:7px;padding:9px 12px;min-width:0}
+textarea{width:100%;resize:vertical;line-height:1.6;caret-color:var(--green)}
+select{cursor:pointer}
+input::placeholder,textarea::placeholder{color:#6a746b}
+input[type=checkbox]{accent-color:var(--green);width:14px;height:14px;margin:0;cursor:pointer}
+::selection{background:#cde2d3;color:#173a26}
+h1,h2,h3,p{margin:0}
+h1{font-size:21px;font-weight:650;letter-spacing:-.3px}
+h2{font-size:17px;font-weight:600}
+h3{font-size:14px;font-weight:600}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.grow{flex:1;min-width:0}
+.sub{color:var(--sub)}.faint{color:var(--faint)}
+.small{font-size:12px}.mono{font-family:var(--mono)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:5px;font-size:12px;background:#e7eae0;color:var(--sub);white-space:nowrap}
+.chip.green{background:var(--sel);color:var(--sel-ink)}
+.hint{font-size:12px;line-height:1.75;color:var(--sub)}
+[hidden]{display:none!important}
+
+.app{height:100vh;min-height:620px;display:flex;flex-direction:column}
+/* ---- top bar ---- */
+.topbar{height:64px;flex:none;display:flex;align-items:center;gap:14px;padding:0 18px}
+.lights{display:flex;gap:7px}
+.lights i{width:11px;height:11px;border-radius:50%}
+.lights i:nth-child(1){background:#e2a99f}.lights i:nth-child(2){background:#e5cd96}.lights i:nth-child(3){background:#a9c49e}
+.proj{font-weight:650;font-size:15px;gap:9px;padding:5px 8px}
+.proj .mark{width:26px;height:26px;border-radius:7px;background:var(--green);color:#fff;display:grid;place-items:center}
+.proj .mark svg{width:16px;height:16px}
+.branchbtn{font-size:13px;color:var(--sub);max-width:220px}
+.branchbtn span{overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:#dfe3d9;padding:3px;border-radius:9px;gap:2px;margin:0 auto}
+.seg button{padding:6px 20px;font-size:13.5px;color:var(--sub);border-radius:7px}
+.seg button.active{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(30,45,32,.08)}
+.top-actions{display:flex;align-items:center;gap:4px}
+.top-actions button{font-size:13px}
+/* ---- main ---- */
+.main{flex:1;min-height:0;display:flex;flex-direction:column;margin:0 12px 0;background:var(--paper);border-radius:14px 14px 0 0;overflow:hidden}
+.statusbar{height:28px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px;color:var(--sub)}
+.dot{width:5px;height:5px;border-radius:50%;background:#7d9a7e;display:inline-block;margin-right:6px}
+
+/* ---- workspace: rail + diff hero + bottom dock ---- */
+.work{flex:1;min-height:0;display:flex;flex-direction:column}
+.work-body{flex:1;min-height:0;display:flex}
+.rail{width:288px;flex:none;background:var(--rail);display:flex;flex-direction:column;min-height:0}
+.rail-head{padding:20px 20px 14px}
+.rail-head .between{margin-bottom:14px}
+.srcsel{font-size:12px;padding:4px 8px;background:#e4e8dd}
+.rail-tabs{display:flex;gap:2px;background:#e6e9df;padding:3px;border-radius:8px;margin-bottom:12px}
+.rail-tabs button{flex:1;font-size:13px;padding:6px;color:var(--sub)}
+.rail-tabs button.active{background:var(--paper);color:var(--ink);font-weight:550;box-shadow:0 1px 2px rgba(30,45,32,.06)}
+.search{display:flex;align-items:center;gap:8px;background:#e8ebe2;border-radius:7px;padding:0 10px;color:#66735f}
+.search svg{width:15px;height:15px}
+.search input{flex:1;background:none;padding:8px 0;font-size:13px}
+.rail-list{flex:1;overflow:auto;padding:2px 10px 14px;min-height:60px}
+.list-cap{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 8px;font-size:12px;color:var(--sub)}
+.list-cap button{font-size:12px;padding:2px 0;color:var(--sub)}
+.file{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 10px;margin:1px 0;border-radius:7px;cursor:pointer;min-height:52px}
+.file:hover{background:var(--hover)}
+.file.selected{background:var(--sel)}
+.file .fi{color:#5f7a62}
+.file .fi svg{width:17px;height:17px}
+.file .nm{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .pt{font-size:11px;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .st{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--green)}
+.folder{display:flex;align-items:center;gap:7px;padding:8px 10px;font-size:13px;color:#4d6050;width:100%;text-align:left}
+.folder svg{width:15px;height:15px}
+.indent{margin-left:16px}
+.tree-file{min-height:38px;padding-top:6px;padding-bottom:6px}
+.rail-foot{padding:12px 20px;font-size:12px;color:var(--sub);background:#ecefe6}
+
+.hero{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--paper)}
+.hero-head{height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 26px}
+.hero-head h2{display:flex;align-items:center;gap:9px;font-size:17px}
+.hero-head h2 svg{color:var(--green);width:19px;height:19px}
+.hero-head .path{font-size:12px;color:var(--sub);margin-top:3px;margin-left:28px}
+.hero-head .hbtn{font-size:12px;color:var(--sub)}
+.diffbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px;background:#f3f5ee;font-size:12px}
+.diffbar .info{gap:13px}
+.diffbar .info .pos,.diffbar .info .neg{font-weight:600}
+.vswitch{display:flex;background:#e6e9df;padding:3px;border-radius:7px;gap:2px}
+.vswitch button{font-size:12px;padding:4px 10px;color:var(--sub)}
+.vswitch button.active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,35,24,.07)}
+.codescroll{flex:1;min-height:0;overflow:auto;background:var(--code);overscroll-behavior:contain}
+.hunk{height:32px;display:flex;align-items:center;padding-left:24px;background:#eef2f1;color:#4f7078;font:12px var(--mono)}
+.codetable{min-width:640px;padding:12px 0 32px}
+.cl{display:flex;min-height:27px;font:14px/27px var(--mono);white-space:pre}
+.cl .ln{width:46px;flex:none;text-align:right;padding-right:13px;color:#6b7668;font-size:12px;user-select:none;background:var(--code);position:sticky;left:0;z-index:1}
+.cl .ln.old{width:52px}
+.cl .sg{width:20px;flex:none;text-align:center;color:#69796a;user-select:none}
+.cl .src{padding-right:30px}
+.cl.add{background:var(--green-bg)}.cl.del{background:var(--red-bg)}
+.cl.add .ln{background:var(--green-bg);color:var(--green)}
+.cl.del .ln{background:var(--red-bg);color:var(--red)}
+.cl.add .sg{color:var(--green)}.cl.del .sg{color:var(--red)}
+.tk-kw{color:var(--kw)}.tk-fn{color:var(--fn)}.tk-str{color:var(--str)}.tk-cmt{color:var(--cmt)}
+.split{display:grid;grid-template-columns:1fr 1fr;min-width:900px;min-height:100%}
+.split-side{min-width:0;overflow-x:auto}
+.split-cap{padding:9px 20px;background:#f3f5ee;font-size:12px;color:var(--sub)}
+.hero-foot{height:32px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:11px;color:var(--sub);background:#fafbf7}
+
+/* ---- commit dock (bottom, collapsible) ---- */
+.dock{flex:none;background:var(--dock)}
+.dock-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 22px}
+.dock-sum{font-size:13.5px;font-weight:550;display:flex;align-items:center;gap:12px}
+.dock-sum .stats{font-size:12.5px;font-weight:500}
+.dock-actions{display:flex;gap:8px}
+.dock-actions button{font-size:13px}
+.dock-body{padding:4px 22px 18px;display:flex;gap:18px}
+.dock-msg{flex:1;min-width:0}
+.dock-msg label{display:block;font-size:12px;color:var(--sub);margin-bottom:7px}
+.dock-msg textarea{min-height:88px;background:#fbfcf8;font-size:13px}
+.dock-side{width:250px;flex:none;display:flex;flex-direction:column;gap:10px}
+.dock-side .gen{justify-content:flex-start;color:var(--green);font-size:13px;padding:6px 0}
+.dock-side .targets{display:flex;gap:14px;font-size:13px}
+.dock-side .targets label{display:flex;align-items:center;gap:6px}
+.dock-err{font-size:12px;color:var(--red);min-height:16px}
+.dock-note{font-size:11.5px;color:var(--sub)}
+
+/* ---- history: full-width table + bottom detail ---- */
+.hist{flex:1;min-height:0;display:flex;flex-direction:column}
+.hist-tablewrap{flex:none;height:44%;min-height:180px;display:flex;flex-direction:column;background:var(--paper)}
+.hist-toolbar{flex:none;display:flex;align-items:center;gap:10px;padding:14px 22px 10px}
+.hist-toolbar h1{font-size:18px}
+.hist-toolbar .search{width:280px;margin-left:auto}
+.hist-toolbar .scope{display:flex;gap:2px;background:#e6e9df;padding:3px;border-radius:7px}
+.hist-toolbar .scope button{font-size:12px;padding:4px 10px;color:var(--sub)}
+.hist-toolbar .scope button.active{background:#fff;color:var(--ink)}
+.htable{flex:1;overflow:auto}
+.hrow{display:grid;grid-template-columns:64px minmax(280px,1fr) 96px 150px 100px;gap:12px;align-items:center;padding:0 22px;min-height:52px;cursor:pointer}
+.hrow.head{min-height:34px;position:sticky;top:0;background:#f3f5ee;font-size:11.5px;color:var(--sub);cursor:default;z-index:2}
+.hrow:not(.head):hover{background:var(--hover)}
+.hrow.selected{background:var(--sel)}
+.hrow .msg{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .msg .chip{margin-left:8px}
+.hrow .cell{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.graph{position:relative;height:52px;width:40px}
+.graph:before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:#b3c9b8}
+.graph:after{content:"";position:absolute;left:4px;top:21px;width:10px;height:10px;border-radius:50%;background:#4c8163;box-shadow:0 0 0 3px var(--paper)}
+.hrow.selected .graph:after{box-shadow:0 0 0 3px var(--sel);background:var(--green)}
+.graph.b:before{background:#b7a8ca;transform:skewX(-14deg)}
+.graph.b:after{left:14px;background:#8a77a0}
+.revcell{font-family:var(--mono);font-size:12px;color:var(--sub)}
+.hist-foot{flex:none;padding:6px 22px;font-size:11px;color:var(--sub);background:#f7f8f3}
+.hdivider{flex:none;height:12px;cursor:row-resize;display:flex;align-items:center;justify-content:center;background:var(--canvas);touch-action:none}
+.hdivider:after{content:"";width:34px;height:3px;border-radius:2px;background:#cfd6ca}
+.hdivider:hover:after,.hdivider:focus-visible:after{background:var(--green)}
+.hist-detail{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--paper)}
+.hd-summary{flex:none;padding:16px 24px 12px}
+.hd-summary h2{font-size:17px;line-height:1.45}
+.hd-meta{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+.hd-meta .av{width:22px;height:22px;border-radius:50%;background:#e8e5dc;color:#77694f;display:grid;place-items:center;font-size:10px;font-weight:650}
+.hd-actions{display:flex;gap:6px;margin-top:10px}
+.hd-actions button{font-size:12px;padding:5px 10px}
+.hd-body{flex:1;min-height:0;display:flex}
+.hd-files{width:250px;flex:none;background:#f6f7f2;padding:10px 8px;overflow:auto}
+.hd-files .cap{font-size:11.5px;color:var(--sub);padding:4px 10px 8px}
+.hd-file{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:6px;cursor:pointer;min-height:40px}
+.hd-file:hover{background:var(--hover)}
+.hd-file.selected{background:var(--sel)}
+.hd-file .nm{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd-file .st{font-size:11px;color:var(--green);font-family:var(--mono)}
+.hd-diff{flex:1;min-width:0;display:flex;flex-direction:column}
+
+/* ---- doc reading ---- */
+.doc{width:min(720px,100%);margin:0 auto;padding:36px 40px 50px;font-size:15px;line-height:1.85;color:#42503f}
+.doc h1{font-size:27px;line-height:1.4;margin-bottom:14px;color:var(--ink)}
+.doc h2{font-size:19px;margin:24px 0 8px;color:var(--ink)}
+.doc p{margin:10px 0}
+.doc ul{margin:8px 0 16px;padding-left:22px}
+.doc li{padding:3px 0}.doc li::marker{color:var(--green)}
+.doc .quote{background:var(--green-bg);padding:14px 18px;border-radius:8px;font-size:14px;color:#3c5c44;margin:18px 0}
+.doc table{border-collapse:collapse;width:100%;font-size:13.5px;margin:14px 0 22px}
+.doc th,.doc td{text-align:left;padding:9px 14px}
+.doc th{background:#e7ece2;font-weight:550}
+.doc tr:nth-child(even) td{background:#f2f5ee}
+.doc tr:nth-child(odd) td{background:#f9faf5}
+
+/* ---- AI inspector (slide-over) ---- */
+.inspector{position:fixed;top:64px;right:12px;bottom:28px;width:340px;background:#f3f5ee;z-index:15;display:flex;flex-direction:column;padding:22px;overflow:auto;border-radius:0 0 14px 0;box-shadow:-14px 0 40px rgba(28,42,30,.14)}
+.inspector h2{font-size:17px}
+.inspector .scope{margin:16px 0;padding:13px;background:#e6ebdf;border-radius:8px;font-size:12px;line-height:1.85;color:var(--sub)}
+.inspector .scope b{color:var(--ink);font-size:13px;font-weight:550}
+.inspector label{font-size:12px;color:var(--sub);display:block;margin:12px 0 6px}
+.inspector select{width:100%;font-size:13px}
+.inspector .solid{width:100%;margin-top:16px}
+.finding{margin-top:20px}
+.finding .sev{font-size:11px;background:#efe6d2;color:#7a5e28;padding:3px 7px;border-radius:4px}
+.finding h3{margin:10px 0 7px;font-size:14px}
+.finding p{font-size:13px;line-height:1.75;color:var(--sub)}
+.finding button{font-size:12px;color:var(--green);padding:9px 0}
+.insp-foot{margin-top:auto;padding-top:20px;font-size:11px;line-height:1.8;color:var(--sub)}
+
+/* ---- dialogs / menus / toast ---- */
+.overlay{position:fixed;inset:0;background:rgba(28,40,30,.42);display:flex;align-items:center;justify-content:center;z-index:30;padding:24px}
+.dialog{width:620px;max-height:90vh;overflow:auto;background:#fafbf6;border-radius:15px;box-shadow:0 24px 80px rgba(20,38,24,.3)}
+.dialog.wide{width:820px}
+.dlg-head{padding:24px 26px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.dlg-head h1{font-size:21px}
+.dlg-head p{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.65}
+.dlg-body{padding:0 26px 22px}
+.dlg-foot{padding:15px 26px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#edf0e6}
+.flabel{display:block;font-size:13px;font-weight:550;margin:16px 0 7px}
+.dialog input[type=text],.dialog select{width:100%;background:#e8ebe1}
+.fact{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:11px 0;font-size:13px}
+.confirm{background:#e4eee1;padding:14px 17px;border-radius:8px;font-size:13px;line-height:1.8}
+.notice{padding:13px 16px;background:#f1e9d7;color:#6f5b30;font-size:12px;line-height:1.8;border-radius:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.msteps{display:flex;gap:18px;margin-bottom:20px;font-size:12px;color:var(--sub)}
+.msteps span{display:flex;align-items:center;gap:7px}
+.msteps i{width:22px;height:22px;border-radius:50%;background:#e5e9dd;display:grid;place-items:center;font-style:normal;font-size:11px}
+.msteps .cur{color:var(--green);font-weight:550}
+.msteps .cur i{background:var(--green);color:#fff}
+.branchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+.branchrow h3{font-size:14px}.branchrow p{font-size:12px;color:var(--sub);margin-top:3px}
+.popover{position:fixed;z-index:25;background:#fcfdf8;border-radius:10px;box-shadow:0 12px 40px rgba(28,44,30,.22);padding:6px;width:240px}
+.popover button{justify-content:flex-start;width:100%;font-size:13px;padding:9px 11px}
+.popover .mlab{font-size:11px;color:var(--sub);padding:9px 12px 4px}
+.popover .msep{height:7px}
+.toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#29382b;color:#fff;padding:11px 20px;border-radius:8px;font-size:13px;z-index:40;box-shadow:0 6px 24px rgba(20,38,24,.25)}
+.empty{padding:30px 20px;text-align:center;color:var(--sub);font-size:13px}
+
+@media(min-width:1700px){.rail{width:320px}.file .nm{font-size:14px}.cl{font-size:14px;line-height:28px;min-height:28px}.hrow .msg{font-size:14px}.hd-files{width:280px}}
+@media(max-width:1200px){.lights{display:none}.branchbtn{max-width:160px}.top-actions .hide-m{display:none}.rail{width:258px}.hd-files{width:210px}.hist-toolbar .search{width:200px}.hrow{grid-template-columns:52px minmax(220px,1fr) 80px 120px 88px;padding:0 16px}}
+@media(max-width:960px){.branchbtn{display:none}.top-actions .fetch{display:none}.rail{width:236px}.hd-files{width:180px}.inspector{width:310px}.hero-head .hbtn{display:none}.diffbar .opt{display:none}.hist-toolbar .scope{display:none}}
+@media(max-width:700px){.app{min-height:560px}.topbar{padding:0 10px;gap:8px}.proj{font-size:14px}.seg{margin:0}.seg button{padding:6px 12px;font-size:12.5px}.top-actions .ai-top{display:none}.top-actions .repo-top{font-size:0;width:32px;padding:7px}.top-actions .repo-top svg{width:17px;height:17px}.main{margin:0 6px}.rail{width:200px}.rail-head{padding:16px 14px 12px}.hero-head{padding:0 16px;height:62px}.hero-head h2{font-size:15px}.dock-body{flex-direction:column}.dock-side{width:100%}.hd-files{width:150px}.hrow{grid-template-columns:40px minmax(160px,1fr) 90px;padding:0 12px}.hrow .cell.author,.hrow .cell.rev{display:none}.hrow.head .cell.author,.hrow.head .cell.rev{display:none}.inspector{right:6px;width:min(320px,calc(100vw - 20px))}.two{grid-template-columns:1fr}.statusbar .sr{display:none}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s,color .15s}.dialog{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(5px);opacity:.85}to{transform:translateY(0);opacity:1}}}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true"><defs>
+<symbol id="repo" viewBox="0 0 24 24"><path d="M4 5h7l2 3h7v12H4zM4 8h16M8 12h8M8 16h5"/></symbol>
+<symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/><path d="M6 7.5v9M18 7.5c0 7-12 2-12 9"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3zM3 8V4h7l2 2h9v2"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="ai" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5zM20 2v4M18 4h4"/></symbol>
+<symbol id="hist" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M5 20h14"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 21V5m-5 5 5-5 5 5"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M19 7A8 8 0 1 0 20 16M20 3v5h-5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="tools" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 5v14M11 9h6M11 13h6"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><path d="M9 8h11v13H9zM5 16H3V3h12v2"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="compare" viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></symbol>
+</defs></svg>
+
+<div class="app">
+<header class="topbar">
+<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+<button class="proj" id="proj-menu"><span class="mark"><svg><use href="#repo"/></svg></span>RepHub<svg style="width:12px"><use href="#chev"/></svg></button>
+<button class="branchbtn" id="branch-btn"><svg><use href="#branch"/></svg><span id="branch-name">fix/ui-polish</span><svg style="width:12px"><use href="#chev"/></svg></button>
+<nav class="seg" aria-label="主视图">
+<button data-view="changes" class="active">待提交</button>
+<button data-view="files">全部文件</button>
+<button data-view="history">提交历史</button>
+</nav>
+<div class="top-actions">
+<button class="icon hide-m" id="refresh" aria-label="刷新本地状态" title="刷新本地状态"><svg><use href="#refresh"/></svg></button>
+<button class="fetch" id="update"><svg><use href="#down"/></svg><span id="update-label">获取 / 更新</span></button>
+<button class="hide-m" id="push"><svg><use href="#up"/></svg>推送</button>
+<button class="ai-top" id="ai-top"><svg><use href="#ai"/></svg>AI 审查</button>
+<button class="repo-top" id="repo-menu"><svg><use href="#tools"/></svg><span>仓库</span><svg style="width:11px"><use href="#chev"/></svg></button>
+</div>
+</header>
+<main class="main" id="main"></main>
+<footer class="statusbar"><span><span class="dot"></span><span id="st-local">本地状态已读取</span></span><span class="sr" id="st-source">Git · 未配置上游，远端同步状态未知</span><span>设计原型 · 所有操作均为模拟</span></footer>
+</div>
+<div id="overlay-root"></div><div id="menu-root"></div><div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const I=n=>'<svg aria-hidden="true"><use href="#'+n+'"/></svg>';
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const changes=[
+{name:'DiffView.swift',path:'Sources/RepHubUI',type:'M',add:18,del:7},
+{name:'MarkdownDocumentView.swift',path:'Sources/RepHubUI',type:'M',add:64,del:21},
+{name:'WorkspaceModel.swift',path:'Sources/RepHubUI',type:'M',add:12,del:4},
+{name:'CommitRules.swift',path:'Sources/AIApplication',type:'A',add:42,del:0},
+{name:'MarkdownTests.swift',path:'Tests/RepHubUITests',type:'M',add:26,del:3},
+{name:'README.md',path:'项目根目录',type:'M',add:8,del:2}];
+const logs=[
+{t:'style(ui): 优化 Markdown 阅读排版',h:'fe59e9ad',time:'15:32',br:'fix/ui-polish'},
+{t:'fix(ui): 使用 Foundation 原生解析渲染器',h:'67f8466a',time:'15:21'},
+{t:'feat(ui): 图片预览与 Markdown 渲染',h:'65d1533e',time:'15:05'},
+{t:'Merge branch main into fix/ui-polish',h:'2a7e196f',time:'14:59',br:'main'},
+{t:'fix(ui): 修正工作区交互反馈',h:'df61ad25',time:'14:09'},
+{t:'chore: 版本升至 0.0.2',h:'044209ca',time:'13:53',br:'v0.0.2'},
+{t:'test: 工具读取端使用独立 Git 身份',h:'9ae5c1cd',time:'11:35'},
+{t:'fix(ui): 分支与日期支持窄栏显示',h:'3bbfeb9e',time:'11:21'},
+{t:'fix(ui): 调整帮助面板与控件细节',h:'b2753ec1',time:'10:42'},
+{t:'feat: 增加仓库迁移结果核对',h:'e298751b',time:'09:31'}];
+const s={view:'changes',source:'git',sel:new Set([0,1,2,3,4,5]),file:0,doc:'README.md',diff:'unified',q:'',hq:'',commit:0,hfile:0,dockOpen:false,ai:false,aiDone:false,aiScope:'selected',desc:true,drafts:{git:'',svn:''},targets:['git'],tree:{Sources:true,RepHubUI:true,Tests:false,docs:false},scope:'all',tableH:44,mig:1,migMode:'new',migURL:'https://git.example.com/zym/RepHub.git'};
+let toastT,restoreFocus;
+function toast(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,3000)}
+function rev(i){return s.source==='svn'?'r'+(1842-i):logs[i].h}
+function ctitle(i){return s.source==='svn'&&i===3?'fix(ui): 合并阅读布局调整':logs[i].t}
+function srcLabel(){return s.source==='svn'?'SVN':'Git'}
+function primary(){return s.targets.length===1&&s.targets[0]==='svn'?'svn':'git'}
+
+function fileRow(f,i,opt={}){const{check=true,selected=s.file===i,tree=false}=opt;
+return '<div class="file '+(selected?'selected ':'')+(tree?'tree-file':'')+'" data-file="'+i+'" tabindex="0" role="button" aria-label="查看 '+f.name+'">'+(check?'<input type="checkbox" data-sel="'+i+'" aria-label="将 '+f.name+' 纳入提交范围" '+(s.sel.has(i)?'checked':'')+'>':'')+'<span class="fi">'+I('file')+'</span><div class="grow"><div class="nm" title="'+f.name+'">'+f.name+'</div>'+(!tree?'<div class="pt">'+f.path+'</div>':'')+'</div><span class="st">'+f.type+'</span></div>'}
+function searchBox(id,val,ph){return '<label class="search">'+I('search')+'<input id="'+id+'" type="search" value="'+E(val)+'" placeholder="'+ph+'" aria-label="'+ph+'"></label>'}
+
+/* ---------- workspace ---------- */
+function rail(){
+const isFiles=s.view==='files';
+let list;
+if(isFiles){list=tree()}
+else{list='<div class="list-cap"><span>工作区变更</span><button id="sel-all">'+(s.sel.size===6?'取消全选':'全选')+'</button></div>'+changes.map((f,i)=>f.name.toLowerCase().includes(s.q.toLowerCase())?fileRow(f,i):'').join('')}
+return '<aside class="rail"><div class="rail-head"><div class="between"><h1>'+(isFiles?'项目文件':'待提交')+'</h1><select id="source" class="srcsel" aria-label="演示仓库类型"><option value="git">Git</option><option value="svn">SVN</option><option value="dual">双绑定</option></select></div>'+(isFiles?'':'<div class="rail-tabs"><button data-rtab="changes" class="active">变更 6</button><button data-rtab="files">全部文件</button></div>')+searchBox('rail-search',s.q,isFiles?'搜索项目文件':'筛选变更文件')+'</div><div class="rail-list">'+list+'</div><div class="rail-foot">'+(isFiles?'浏览不改变提交范围':'M 已修改 · A 新增 · 勾选不等于暂存')+'</div></aside>'}
+function tree(){const fold=(id,label,d=0)=>'<button class="folder '+(d?'indent':'')+'" data-fold="'+id+'">'+I(s.tree[id]?'chev':'right')+I('folder')+label+'</button>';
+let h=fold('Sources','Sources');
+if(s.tree.Sources){h+=fold('RepHubUI','RepHubUI',1);if(s.tree.RepHubUI)h+='<div class="indent">'+changes.slice(0,3).filter(f=>f.name.toLowerCase().includes(s.q.toLowerCase())).map(f=>fileRow(f,changes.indexOf(f),{check:false,tree:true,selected:s.doc===f.name})).join('')+'</div>'}
+h+=fold('Tests','Tests');if(s.tree.Tests)h+='<div class="indent">'+fileRow(changes[4],4,{check:false,tree:true,selected:s.doc===changes[4].name})+'</div>';
+h+=fold('docs','docs');
+for(const[nm,id]of[['Package.swift',6],['README.md',5],['.gitignore',7]])if(nm.toLowerCase().includes(s.q.toLowerCase()))h+=fileRow({name:nm,path:'项目根目录',type:nm==='README.md'?'M':''},id,{check:false,tree:true,selected:s.doc===nm});
+return h}
+function hero(){
+const isFiles=s.view==='files';
+const f=isFiles?{name:s.doc,path:['README.md','Package.swift','.gitignore'].includes(s.doc)?'项目根目录':'Sources/RepHubUI'}:changes[s.file];
+const head='<div class="hero-head"><div class="grow"><h2>'+I('file')+E(f.name)+(!isFiles?'<span class="chip green">'+(f.type==='A'?'新增':'已修改')+'</span>':'')+'</h2><div class="path">'+E(f.path)+'</div></div><div class="row"><button class="hbtn" id="file-hist">'+I('hist')+'文件历史</button>'+(!isFiles?'<button class="tint hbtn" id="review-file">'+I('ai')+'审查此文件</button>':'')+'</div></div>';
+let bar,body;
+if(isFiles){bar='<div class="diffbar"><span class="sub">本地内容 <span class="small">/ 只读预览</span></span><div class="vswitch"><button class="active">'+(f.name==='README.md'?'渲染':'源代码')+'</button><button id="show-change">查看变更</button></div></div>';body=f.name==='README.md'?docView():sourceView(f.name)}
+else{bar=diffBar(s.file,false);body=code(s.file)}
+return '<section class="hero">'+head+bar+'<div class="codescroll">'+body+'</div><div class="hero-foot"><span>'+(f.name.endsWith('.md')?'Markdown':'Swift')+' · UTF-8 · LF</span><span>'+(isFiles?'只读浏览':'只读差异')+'</span></div></section>'}
+function dock(){
+const adds=[...s.sel].reduce((a,i)=>a+changes[i].add,0),dels=[...s.sel].reduce((a,i)=>a+changes[i].del,0);
+const bar='<div class="dock-bar"><div class="dock-sum"><span>已选 '+s.sel.size+' / 6 个文件</span><span class="stats"><span class="pos">+'+adds+'</span>&nbsp;<span class="neg">−'+dels+'</span></span><span class="chip">'+(s.source==='svn'?'提交到 SVN':s.source==='dual'?'Git / SVN 分别提交':'Git 本地提交')+'</span></div><div class="dock-actions"><button class="tint" id="dock-review" '+(!s.sel.size?'disabled':'')+'>'+I('ai')+'审查所选</button><button class="solid" id="dock-prepare" '+(!s.sel.size?'disabled':'')+'>'+(s.dockOpen?'核对提交':'准备提交')+'</button>'+(s.dockOpen?'<button class="icon" id="dock-collapse" aria-label="收起提交编辑器">'+I('chev')+'</button>':'')+'</div></div>';
+let body='';
+if(s.dockOpen){body='<div class="dock-body"><div class="dock-msg"><label for="draft">提交说明 · '+primary().toUpperCase()+'</label><textarea id="draft" rows="3" placeholder="概括这次修改的目的">'+E(s.drafts[primary()])+'</textarea>'+(s.targets.length===2?'<label for="draft-svn" style="margin-top:10px">SVN 独立说明</label><textarea id="draft-svn" rows="2">'+E(s.drafts.svn)+'</textarea>':'')+'<div class="dock-err" id="dock-err" role="status"></div></div><div class="dock-side">'+(s.source==='dual'?'<div class="targets"><label><input type="checkbox" data-target="git" '+(s.targets.includes('git')?'checked':'')+'> Git</label><label><input type="checkbox" data-target="svn" '+(s.targets.includes('svn')?'checked':'')+'> SVN</label></div>':'')+'<button class="gen" id="gen">'+I('ai')+'按规则生成说明</button><div class="dock-note">规则：Conventional Commits · 中文<br>Git 仅本地提交，不自动推送</div></div></div>'}
+return '<div class="dock">'+bar+body+'</div>'}
+function workspace(){return '<div class="work"><div class="work-body">'+rail()+hero()+'</div>'+(s.view==='changes'?dock():'')+'</div>'}
+
+/* ---------- diff ---------- */
+function hl(code){if(code.trim().startsWith('//'))return '<span class="tk-cmt">'+E(code)+'</span>';return E(code).replace(/(&quot;.*?&quot;)/g,'<span class="tk-str">$1</span>').replace(/\b(var|let|some|struct|public|return|import|func)\b/g,'<span class="tk-kw">$1</span>').replace(/\b(ScrollView|MarkdownDocumentView|VStack|View|Foundation|Bool)\b/g,'<span class="tk-fn">$1</span>')}
+function patch(i){
+if(i===0)return{o:278,n:278,sec:'public struct DiffView: View',rows:[[' ','    var body: some View {'],[' ','        ScrollView {'],[' ','            MarkdownDocumentView('],[' ','                text: text,'],[' ','                palette: appPalette,'],[' ','                codePalette: palette'],[' ','            )'],['-','            .padding(16)'],['-','            .frame(maxWidth: .infinity)'],['+','            .padding(.horizontal, 26)'],['+','            .padding(.vertical, 22)'],['+','            .frame(maxWidth: 800, alignment: .leading)'],[' ','        }'],[' ','        .frame(maxWidth: .infinity, alignment: .leading)'],[' ','        .background(appPalette.background)'],[' ','    }'],[' ','}'],[' ',''],[' ','// MARK: - Document preview'],[' ',''],[' ','public struct DocumentPreview: View {'],[' ','    let document: String'],[' ','    let palette: AppPalette'],[' ','}']]};
+if(i===5)return{o:12,n:12,sec:'阅读体验',rows:[[' ','## Markdown 预览'],[' ',''],['-','默认使用 640pt 阅读宽度。'],['+','默认使用 800pt 阅读宽度，保留舒适的段落间距。'],['+','代码块支持独立配色和复制。'],[' ',''],[' ','Git 与 SVN 保留各自的能力与操作语义。']]};
+const nm=changes[Math.min(i,4)].name.replace('.swift','');
+return{o:24,n:24,sec:'struct '+nm,rows:[[' ','import Foundation'],[' ',''],[' ','struct '+nm+' {'],['-','    let readingWidth: CGFloat = 640'],['+','    let readingWidth: CGFloat = 800'],['+','    let horizontalPadding: CGFloat = 26'],['+','    let verticalPadding: CGFloat = 22'],[' ',''],[' ','    var supportsPreview: Bool {'],[' ','        return true'],[' ','    }'],[' ','}']]}}
+function uniCode(i){const p=patch(i);let o=p.o,n=p.n;
+const rows=p.rows.map(([t,txt])=>{const a=t==='+'?'':o++,b=t==='-'?'':n++;return '<div class="cl '+(t==='+'?'add':t==='-'?'del':'')+'"><span class="ln old">'+a+'</span><span class="ln">'+b+'</span><span class="sg">'+(t===' '?'':t==='-'?'−':'+')+'</span><span class="src">'+hl(txt)+'</span></div>'}).join('');
+return '<div class="hunk">@@ −'+p.o+','+p.rows.filter(r=>r[0]!=='+').length+' +'+p.n+','+p.rows.filter(r=>r[0]!=='-').length+' @@ &nbsp; '+E(p.sec)+'</div><div class="codetable">'+rows+'</div>'}
+function splitCode(i){const p=patch(i);const side=w=>{let n=w==='o'?p.o:p.n;return '<div class="split-side"><div class="split-cap">'+(w==='o'?(s.view==='history'?'父版本':s.source==='svn'?'BASE r1842':'HEAD'):(s.view==='history'?'当前提交':'工作区'))+'</div><div class="codetable">'+p.rows.filter(r=>w==='o'?r[0]!=='+':r[0]!=='-').map(([t,txt])=>'<div class="cl '+(t==='+'?'add':t==='-'?'del':'')+'"><span class="ln">'+n+++'</span><span class="sg">'+(t==='-'?'−':t==='+'?'+':'')+'</span><span class="src">'+hl(txt)+'</span></div>').join('')+'</div></div>'};
+return '<div class="split">'+side('o')+side('n')+'</div>'}
+function code(i){return s.diff==='split'?splitCode(i):uniCode(i)}
+function diffBar(i,hist){const f=changes[i];return '<div class="diffbar"><div class="row info"><span class="sub">'+(hist?rev(s.commit)+' 与父版本':s.source==='svn'?'工作区与 BASE r1842':'工作区与 HEAD')+'</span><span class="pos">+'+f.add+'</span><span class="neg">−'+f.del+'</span></div><div class="row"><span class="faint opt">'+(hist?'提交差异':'本地变更')+'</span><div class="vswitch"><button data-diff="split" class="'+(s.diff==='split'?'active':'')+'">并排</button><button data-diff="unified" class="'+(s.diff==='unified'?'active':'')+'">统一</button></div></div></div>'}
+function docView(){return '<article class="doc"><h1>提交历史阅读体验</h1><p>调整提交记录与差异阅读的布局，让版本信息更容易查找，让代码变化保持清晰。</p><div class="quote">状态：设计提案，待确认。此页面为示例文档，不修改生产代码。</div><h2>让阅读回到代码本身</h2><p>提交列表负责定位版本，详情负责解释改动。完整说明按需展开，文件切换始终靠近差异。</p><ul><li>提交标题支持两行，作者与版本信息稳定对齐。</li><li>保留 Git 分支图，不把 SVN 修订伪装成 Git 图谱。</li><li>比较基准始终可见，新增与删除同时使用符号和底色。</li></ul><h2>舒适密度</h2><table><thead><tr><th>内容</th><th>建议值</th><th>目的</th></tr></thead><tbody><tr><td>正文</td><td>14–15 pt</td><td>连续阅读</td></tr><tr><td>代码差异</td><td>13.5 pt / 26 pt</td><td>稳定行距</td></tr><tr><td>元信息</td><td>12 pt</td><td>辅助定位</td></tr></tbody></table><h2>提交前确认</h2><p>先选择文件，再审查差异，最后核对说明和目标。Git 提交仅在本地创建版本，推送是独立操作；SVN 提交直接作用于服务器。</p></article>'}
+function sourceView(nm){const i=changes.findIndex(f=>f.name===nm);const rows=i>=0?patch(i).rows.filter(r=>r[0]!=='-').map(r=>r[1]):nm==='Package.swift'?['// swift-tools-version: 6.0','import PackageDescription','','let package = Package(','    name: "RepHub",','    platforms: [.macOS(.v14)],','    products: [],','    targets: []',')']:['.DS_Store','.build/','.swiftpm/'];
+return '<div class="codetable">'+rows.map((r,k)=>'<div class="cl"><span class="ln">'+(k+1)+'</span><span class="sg"></span><span class="src">'+hl(r)+'</span></div>').join('')+'</div>'}
+
+/* ---------- history: full-width table + detail ---------- */
+function histRows(){let m=logs.map((c,i)=>({c,i})).filter(({c,i})=>(ctitle(i)+' '+rev(i)+' zym '+(c.br||'')).toLowerCase().includes(s.hq.toLowerCase()));
+if(s.scope==='current')m=m.filter(({i})=>i!==3);
+if(!m.length)return '<div class="empty">没有匹配的已加载记录<br><button class="ghost-green" id="clear-hq">清除筛选</button></div>';
+return m.map(({c,i})=>'<div class="hrow '+(s.commit===i?'selected':'')+'" data-commit="'+i+'" role="button" tabindex="0" aria-label="'+E(ctitle(i))+'">'+(s.source==='svn'?'<span class="revcell">r'+(1842-i)+'</span>':'<span class="graph '+(i===2||i===3?'b':'')+'"></span>')+'<span class="msg">'+E(ctitle(i))+(c.br&&s.source!=='svn'?'<span class="chip green">'+I('branch')+E(c.br)+'</span>':'')+'</span><span class="cell author">zym</span><span class="cell">11-24 '+c.time+'</span><span class="cell rev mono">'+rev(i)+'</span></div>').join('')}
+function histTable(){return '<div class="hist-tablewrap" id="hist-tablewrap" style="height:'+s.tableH+'%"><div class="hist-toolbar"><h1>提交历史</h1><select id="source" class="srcsel" aria-label="演示仓库类型"><option value="git">Git</option><option value="svn">SVN</option><option value="dual">双绑定</option></select><div class="scope"><button data-scope="all" class="'+(s.scope==='all'?'active':'')+'">全部</button><button data-scope="current" class="'+(s.scope==='current'?'active':'')+'">'+(s.source==='svn'?'当前路径':'当前分支')+'</button></div>'+searchBox('hist-search',s.hq,'搜索说明、作者或版本号')+'</div><div class="htable"><div class="hrow head"><span>'+(s.source==='svn'?'修订':'图')+'</span><span>提交说明 / 分支</span><span class="cell author">作者</span><span class="cell">时间</span><span class="cell rev">版本</span></div><div id="hist-rows">'+histRows()+'</div></div><div class="hist-foot between"><span id="hist-count">已加载 10 条示例记录</span><span>全部已加载</span></div></div>'}
+function histDetail(){const c=logs[s.commit];
+return '<div class="hist-detail"><div class="hd-summary"><div class="between"><h2>'+E(ctitle(s.commit))+'</h2><button class="icon" id="copy-rev" aria-label="复制版本号" title="复制版本号">'+I('copy')+'</button></div><div class="hd-meta"><span class="av">ZY</span><b style="font-weight:550">zym</b><span>2026-11-24 '+c.time+'</span><span class="mono pos">'+rev(s.commit)+'</span><span>2 个文件</span><span class="pos">+82</span><span class="neg">−28</span></div>'+(s.desc?'<p class="hint" style="margin-top:8px">限定 Markdown 阅读宽度，恢复正文留白；调整代码块与引用排版，保持差异视图阅读一致性。</p>':'')+'<div class="hd-actions"><button class="tint" id="desc-toggle">'+(s.desc?'收起说明':'展开说明')+I('chev')+'</button><button class="tint" id="compare">'+I('compare')+'比较版本</button><button class="ghost-green" id="review-commit">'+I('ai')+'审查此提交</button></div></div><div class="hd-body"><div class="hd-files"><div class="cap">此次提交的文件 · 2</div>'+changes.slice(0,2).map((f,i)=>'<div class="hd-file '+(s.hfile===i?'selected':'')+'" data-hfile="'+i+'" role="button" tabindex="0">'+I('file')+'<span class="nm grow">'+f.name+'</span><span class="st">M</span></div>').join('')+'</div><div class="hd-diff">'+diffBar(s.hfile,true)+'<div class="codescroll">'+code(s.hfile)+'</div></div></div></div>'}
+function history(){return '<div class="hist">'+histTable()+'<div class="hdivider" id="hdivider" role="separator" aria-label="调整表格与详情高度" aria-orientation="horizontal" tabindex="0" title="拖动或用方向键调整比例"></div>'+histDetail()+'</div>'}
+
+/* ---------- AI inspector ---------- */
+function aiScopeText(){if(s.view==='history')return srcLabel()+' 提交 '+rev(s.commit)+' / 2 个文件';return srcLabel()+' 工作区 / '+(s.aiScope==='file'?changes[s.file].name:s.sel.size+' 个所选文件')}
+function inspector(){return '<aside class="inspector"><div class="between"><h2>'+I('ai')+' AI 代码审查</h2><button class="icon" id="close-ai" aria-label="关闭 AI 检查器">'+I('close')+'</button></div><div class="scope">审查范围<br><b>'+E(aiScopeText())+'</b><br>基准：'+(s.view==='history'?'选中提交与父版本':s.source==='svn'?'BASE r1842':'HEAD')+'</div><label for="review-rule">审查规则</label><select id="review-rule"><option>代码正确性与可维护性</option><option>安全风险与边界处理</option></select>'+(!s.aiDone?'<p class="hint" style="margin-top:14px">仅审查以上差异。此设计稿不发送代码，不连接模型。</p><button class="solid" id="run-review">'+I('ai')+'开始模拟审查</button>':'<div class="finding"><div class="between"><span class="sev">建议</span><span class="faint small">1 条 · 非阻塞</span></div><h3>阅读宽度应适配窄窗口</h3><p>固定最大宽度后，建议核对窄窗口下的实际可用宽度，避免正文横向溢出。</p><button id="locate-finding">DiffView.swift: 288 '+I('arrow')+'</button><p class="hint">模拟建议，不会修改代码或批准提交。</p></div>')+'<div class="insp-foot">示例连接 · 未调用<br>Token 用量：无请求，不产生用量<br><button class="ghost-green small" id="rule-detail" style="padding-left:0">查看规则与发送范围</button></div></aside>'}
+
+/* ---------- render ---------- */
+function render(){
+const body=s.view==='history'?history():workspace();
+$('#main').innerHTML=body+(s.ai?inspector():'');
+$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===s.view));
+$('#branch-name').textContent=s.source==='svn'?'trunk · r1842':'fix/ui-polish';
+$('#st-source').textContent=s.source==='svn'?'SVN · BASE r1842，远端未检查':s.source==='dual'?'正在查看 Git · 关联 SVN 绑定独立记录结果':'Git · 未配置上游，远端同步状态未知';
+$('#push').hidden=s.source==='svn';
+$('#update-label').textContent=s.source==='svn'?'SVN 更新':'获取 / 更新';
+const src=$('#source');if(src)src.value=s.source;
+bind()}
+function on(id,fn){const el=$(id);if(el)el.onclick=fn}
+function bind(){
+on('#sel-all',()=>{s.sel=s.sel.size===6?new Set():new Set([0,1,2,3,4,5]);s.aiDone=false;render()});
+$$('[data-sel]').forEach(b=>b.onchange=()=>{const i=+b.dataset.sel;b.checked?s.sel.add(i):s.sel.delete(i);s.aiDone=false;render()});
+$$('[data-file]').forEach(b=>{b.onclick=e=>{if(e.target.matches('input'))return;const i=+b.dataset.file;if(s.view==='files'){s.doc=changes[i]?changes[i].name:i===6?'Package.swift':'.gitignore'}else s.file=i;render()};b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();b.click()}}});
+$$('[data-rtab]').forEach(b=>b.onclick=()=>{s.view=b.dataset.rtab==='files'?'files':'changes';s.q='';s.ai=false;render()});
+$$('[data-fold]').forEach(b=>b.onclick=()=>{s.tree[b.dataset.fold]=!s.tree[b.dataset.fold];render()});
+$$('[data-diff]').forEach(b=>b.onclick=()=>{s.diff=b.dataset.diff;render()});
+$$('[data-commit]').forEach(b=>{b.onclick=()=>{s.commit=+b.dataset.commit;s.aiDone=false;render()};b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}}});
+$$('[data-hfile]').forEach(b=>{b.onclick=()=>{s.hfile=+b.dataset.hfile;render()};b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}}});
+$$('[data-scope]').forEach(b=>b.onclick=()=>{s.scope=b.dataset.scope;render()});
+$$('[data-target]').forEach(b=>b.onchange=()=>{s.targets=$$('[data-target]:checked').map(el=>el.dataset.target);render()});
+const draft=$('#draft');if(draft)draft.oninput=e=>s.drafts[primary()]=e.target.value;
+const dsvn=$('#draft-svn');if(dsvn)dsvn.oninput=e=>s.drafts.svn=e.target.value;
+const rs=$('#rail-search');if(rs)rs.oninput=e=>{s.q=e.target.value;const p=e.target.selectionStart;render();$('#rail-search').focus();try{$('#rail-search').setSelectionRange(p,p)}catch{}};
+const hs=$('#hist-search');if(hs)hs.oninput=e=>{s.hq=e.target.value;const p=e.target.selectionStart;render();$('#hist-search').focus();try{$('#hist-search').setSelectionRange(p,p)}catch{}};
+const src=$('#source');if(src)src.onchange=e=>{s.source=e.target.value;s.targets=[s.source==='svn'?'svn':'git'];s.aiDone=false;render()};
+on('#dock-prepare',()=>{if(!s.dockOpen){s.dockOpen=true;render();$('#draft').focus()}else confirmCommit()});
+on('#dock-collapse',()=>{s.dockOpen=false;render()});
+on('#gen',generate);
+on('#dock-review',()=>openAI('selected'));
+on('#review-file',()=>openAI('file'));
+on('#review-commit',()=>openAI('commit'));
+on('#close-ai',()=>{s.ai=false;render()});
+on('#run-review',()=>{if(s.view!=='history'&&s.aiScope==='selected'&&!s.sel.size)return toast('请先选择审查文件');s.aiDone=true;render()});
+on('#locate-finding',()=>{s.file=0;s.hfile=0;render();const sc=$('.hero .codescroll')||$('.hd-diff .codescroll');if(sc)sc.scrollTop=120;toast('已定位模拟建议所在的变更')});
+on('#rule-detail',()=>dialog('审查规则与范围','AI 提供建议，不执行修改或提交。','<div class="confirm">'+E(aiScopeText())+'</div><p class="hint" style="margin-top:14px">检查正确性、边界与可维护性，结果给出文件和行号。文件快照变化后，正式实现应标记旧审查结果过期。此原型未调用模型。</p>','<span class="hint">不发送任何代码</span><button data-close class="solid">完成</button>'));
+on('#file-hist',()=>{s.view='history';s.ai=false;s.hq='';render();toast('文件历史入口示意：当前显示项目示例记录')});
+on('#show-change',()=>{const i=changes.findIndex(f=>f.name===s.doc);if(i<0)return toast('该示例文件没有待提交变更');s.view='changes';s.file=i;render()});
+on('#desc-toggle',()=>{s.desc=!s.desc;render()});
+on('#compare',compare);
+on('#copy-rev',()=>{if(navigator.clipboard)navigator.clipboard.writeText(rev(s.commit)).then(()=>toast('版本号已复制')).catch(()=>toast(rev(s.commit)));else toast(rev(s.commit))});
+on('#clear-hq',()=>{s.hq='';render()});
+const hd=$('#hdivider');if(hd){const set=v=>{s.tableH=Math.max(24,Math.min(66,v));$('#hist-tablewrap').style.height=s.tableH+'%'};
+hd.onpointerdown=e=>{hd.setPointerCapture(e.pointerId);hd.onpointermove=ev=>{if(!hd.hasPointerCapture(ev.pointerId))return;const r=$('.hist').getBoundingClientRect();set((ev.clientY-r.top)/r.height*100)};hd.onpointerup=ev=>hd.releasePointerCapture(ev.pointerId)};
+hd.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();set(s.tableH+(e.key==='ArrowUp'?-4:4))}}}}
+
+function openAI(scope){if(s.view==='files')return toast('请先查看文件变更，再审查差异');if(scope==='selected'&&!s.sel.size)return toast('请先选择审查文件');s.aiScope=scope;s.ai=true;s.aiDone=false;render()}
+function generate(){if(!s.targets.length)return toast('请先选择至少一个提交目标');s.drafts[primary()]='style(ui): 优化 Markdown 阅读排版\n\n调整阅读宽度与边距，保持代码预览的一致体验。';if(s.targets.length===2)s.drafts.svn='优化 Markdown 阅读宽度、边距和代码预览体验。';render();toast('已填入模拟生成说明，可继续编辑')}
+
+/* ---------- dialogs ---------- */
+function dialog(title,sub,body,foot='',wide=false){closeMenu();restoreFocus=document.activeElement;
+$('#overlay-root').innerHTML='<div class="overlay"><section class="dialog '+(wide?'wide':'')+'" role="dialog" aria-modal="true" aria-label="'+E(title)+'"><div class="dlg-head"><div><h1>'+title+'</h1><p>'+sub+'</p></div><button class="icon" data-close aria-label="关闭对话框">'+I('close')+'</button></div><div class="dlg-body">'+body+'</div>'+(foot?'<div class="dlg-foot">'+foot+'</div>':'')+'</section></div>';
+$$('[data-close]').forEach(b=>b.onclick=closeDialog);$('.overlay').onclick=e=>{if(e.target===$('.overlay'))closeDialog()};$('.dialog [data-close]').focus()}
+function closeDialog(){$('#overlay-root').innerHTML='';if(restoreFocus&&restoreFocus.isConnected)restoreFocus.focus()}
+function confirmCommit(){const err=$('#dock-err');
+if(!s.targets.length){err.textContent='请至少选择一个提交目标。';return}
+if(s.targets.some(t=>!s.drafts[t].trim())){err.textContent='请为每个目标填写提交说明。';return}
+dialog('核对提交','检查文件、目标与说明，确认后才执行。','<div class="between"><h3>'+s.sel.size+' 个所选文件</h3><span class="chip">最终确认</span></div><div style="margin:10px 0 16px">'+[...s.sel].map(i=>'<div class="fact"><span>'+changes[i].name+'</span><span class="pos small">'+changes[i].type+'</span></div>').join('')+'</div>'+s.targets.map(t=>'<label class="flabel">'+t.toUpperCase()+' · '+(t==='git'?'本地提交，不推送':'提交至服务器')+'</label><div class="confirm" style="white-space:pre-wrap">'+E(s.drafts[t])+'</div>').join('')+'<p class="hint" style="margin-top:14px">正式执行前重新核对文件快照；多目标分别记录结果，不承诺跨系统的原子成功。</p>','<button data-close>返回编辑</button><button class="solid" id="sim-commit">模拟确认提交</button>');
+$('#sim-commit').onclick=()=>dialog('模拟提交结果','这是交互演示，仓库未被修改。',s.targets.map(t=>'<div class="fact"><span>'+I('check')+' '+t.toUpperCase()+'</span><span class="chip green">模拟成功 · '+(t==='git'?'demo-commit':'demo-r1843')+'</span></div>').join('')+'<p class="hint" style="margin-top:12px">真实结果按目标独立显示。仅失败目标可重试，已成功目标不可重复提交。</p>','<span class="hint">没有真实提交或推送</span><button data-close class="solid">完成</button>')}
+function closeMenu(){$('#menu-root').innerHTML=''}
+function menu(anchor,html){closeMenu();const r=anchor.getBoundingClientRect();$('#menu-root').innerHTML='<div class="popover" role="menu" style="top:'+(r.bottom+8)+'px;left:'+Math.max(10,Math.min(r.left,innerWidth-250))+'px">'+html+'</div>';setTimeout(()=>document.addEventListener('click',outsideMenu,{once:true}),0)}
+function outsideMenu(e){if(!e.target.closest('.popover'))closeMenu();else document.addEventListener('click',outsideMenu,{once:true})}
+function branches(){dialog(s.source==='svn'?'SVN 路径与修订':'分支与引用',s.source==='svn'?'保留 SVN 的路径与修订语义。':'当前仓库的分支，不是全局仓库列表。',
+s.source==='svn'?'<div class="fact"><span>工作副本路径</span><b>/RepHub/trunk</b></div><div class="fact"><span>BASE 修订</span><span class="mono">r1842</span></div><p class="hint" style="margin-top:12px">SVN 不展示 Git 暂存、推送或 Git Graph。路径浏览和切换由适配器声明可用能力。</p>':['fix/ui-polish','main','feat/ai-review'].map((b,i)=>'<div class="branchrow"><div><h3>'+I('branch')+' '+b+'</h3><p>'+(i===0?'当前分支 · 未配置上游':i===1?'跟踪 origin/main':'本地分支')+'</p></div><button class="'+(i===0?'tint':'')+'" data-branch="'+i+'">'+(i===0?'查看记录':'切换分支')+'</button></div>').join('')+'<div class="notice" style="margin-top:10px">当前有 6 个本地变更。切换前需检查修改与目标分支是否冲突。</div>','<span class="hint">只读演示，不执行切换</span><button data-close class="solid">完成</button>');
+$$('[data-branch]').forEach(b=>b.onclick=()=>{if(b.dataset.branch==='0'){closeDialog();s.view='history';s.ai=false;render()}else toast('切换预检：存在本地修改，原型不会覆盖或切换分支')})}
+function compare(){dialog('比较版本','显式选择比较方向，只读查看差异。','<div class="two"><div><label class="flabel" for="cmp-base">基准版本</label><select id="cmp-base">'+logs.map((c,i)=>'<option value="'+i+'" '+(i===1?'selected':'')+'>'+rev(i)+'</option>').join('')+'</select></div><div><label class="flabel" for="cmp-target">目标版本</label><select id="cmp-target">'+logs.map((c,i)=>'<option value="'+i+'" '+(i===s.commit?'selected':'')+'>'+rev(i)+'</option>').join('')+'</select></div></div><p class="hint" style="margin-top:14px">Git 使用提交标识，SVN 使用修订号。此入口不读取真实历史内容。</p>','<button data-close>取消</button><button class="solid" id="cmp-run">模拟比较</button>');
+$('#cmp-run').onclick=()=>{if($('#cmp-base').value===$('#cmp-target').value)return toast('请选择两个不同版本');closeDialog();toast('已选择比较版本；代码区仍为示例差异')}}
+function migration(){const step=s.mig;
+const steps='<div class="msteps">'+['迁移范围','预检与转换','核对发布'].map((t,i)=>'<span class="'+(i+1===step?'cur':'')+'"><i>'+(i+1)+'</i>'+t+'</span>').join('')+'</div>';
+let body;
+if(step===1)body='<div class="two"><div><h3>来源 / SVN</h3><label class="flabel">仓库路径</label><div class="confirm small">svn.example.com/RepHub/trunk</div><label class="flabel" for="mig-mode">迁移方式</label><select id="mig-mode"><option value="new">迁入新目录，保留原工作副本</option><option value="takeover">接管当前工作副本，保留 .svn</option></select></div><div><h3>目标 / Git</h3><label class="flabel" for="mig-url">新的空 Git 仓库</label><input type="text" id="mig-url" value="'+E(s.migURL)+'"><label class="flabel">历史策略</label><p class="hint">保留可读取的线性历史、作者、作者时间和文件变化，建立 SVN → Git 修订映射。</p></div></div><div class="notice" style="margin-top:20px">目标必须为空，不覆盖已有历史。迁移不是持续双向同步；无法保留历史时不能静默降级为快照。</div>';
+else if(step===2)body='<div class="confirm">'+I('check')+' 模拟预检完成<br><span class="hint">以下不是对真实仓库的检查结果。</span></div>'+[['来源','/trunk @ r1842'],['方式',s.migMode==='new'?'迁入新目录':'接管当前工作副本'],['目标检查','空仓库，无分支或初始提交（模拟）'],['作者映射','3 名作者待核对'],['下一步','在隔离目录转换并核对对象树']].map(([k,v])=>'<div class="fact"><span class="sub">'+k+'</span><b style="font-weight:500">'+v+'</b></div>').join('')+'<p class="hint" style="margin-top:12px">接管模式还需核对受管修改、混合修订、稀疏检出、externals 和已有 Git。不会自动更新或提交 SVN。</p>';
+else body='<div class="confirm"><h3>转换结果预览</h3><span class="hint">97 条线性记录 / 214 个文件 / 3 名作者，均为模拟数据</span></div><div class="two" style="margin-top:18px"><div><h3>修订映射</h3><div class="fact mono small">r1842 → demo-fe59e9ad</div><div class="fact mono small">r1841 → demo-67f8466a</div><div class="fact mono small">r1840 → demo-65d1533e</div></div><div><h3>核对摘要</h3><div class="fact">文件内容<span class="pos">模拟一致</span></div><div class="fact">空目录<span>省略 2 个</span></div><div class="fact">源 SVN<span>保持不变</span></div></div></div><label class="row hint" style="margin-top:18px"><input id="mig-accept" type="checkbox">我已核对目标、映射与省略项，理解发布会写入 Git。</label>';
+dialog('SVN 迁移到 Git','转换在隔离区域完成，核对后再明确确认发布。',steps+body,'<button id="mig-back">'+(step===1?'取消':'上一步')+'</button><button class="solid" id="mig-next" '+(step===3?'disabled':'')+'>'+(step===1?'模拟预检':step===2?'查看转换预览':'模拟确认发布')+'</button>',true);
+if(step===1){$('#mig-mode').value=s.migMode;$('#mig-mode').onchange=e=>s.migMode=e.target.value;$('#mig-url').oninput=e=>s.migURL=e.target.value}
+if(step===3)$('#mig-accept').onchange=e=>$('#mig-next').disabled=!e.target.checked;
+$('#mig-back').onclick=()=>{if(step===1)closeDialog();else{s.mig--;migration()}};
+$('#mig-next').onclick=()=>{if(step===1&&!/^https?:\/\/.+/.test(s.migURL))return toast('请填写用于演示的 HTTP(S) 目标地址');if(step<3){s.mig++;migration()}else{closeDialog();toast('模拟发布结束：没有写入文件、Git 或远端')}}}
+function about(){dialog('RepHub 差异优先工作台','这一版改的是结构，不是配色。','<p style="font-size:14px;line-height:1.85">待提交页把差异作为主区，提交说明收进底部可折叠提交坞；历史页用全宽表格定位版本，选中后在下方展开文件与差异；全部文件页纯浏览。AI 审查按需滑出，迁移走独立向导。</p><p class="hint" style="margin-top:12px">设计依据：Impeccable 的 Operate 规范、UI UX Pro Max 的可用性规则、Anthropic frontend-design 的构图自检。未安装完整技能运行时，不声称运行其自动审查。</p><div class="notice" style="margin-top:16px">所有文件、版本、图谱、AI 建议和迁移结果均为示例。不运行 Git / SVN，不发送代码，不修改生产界面。</div>','<span class="hint">可离线打开，无外部依赖</span><button data-close class="solid">继续体验</button>')}
+
+/* ---------- top-level wiring ---------- */
+$$('[data-view]').forEach(b=>b.onclick=()=>{s.view=b.dataset.view;s.q='';s.ai=false;s.aiDone=false;render()});
+$('#ai-top').onclick=()=>openAI(s.view==='history'?'commit':'selected');
+$('#branch-btn').onclick=branches;
+$('#refresh').onclick=()=>toast('本地状态已模拟刷新；未执行任何命令');
+$('#update').onclick=()=>dialog(s.source==='svn'?'SVN 更新':'获取与更新','日常更新是独立操作，不与提交、迁移混合。','<div class="notice">'+(s.source==='svn'?'工作副本 BASE r1842，远端未检查。正式执行前应核对本地修改。':'当前分支未配置上游，不能判断待更新或待推送数量。')+'</div><p class="hint" style="margin-top:12px">原型不会连接远端或执行更新。</p>','<button data-close class="solid">关闭</button>');
+$('#push').onclick=()=>dialog('推送到远端','本地提交不会自动推送。','<div class="notice">当前分支未配置上游，无法确定推送目标。请先在真实应用中配置远端与上游。</div>','<span class="hint">此处仅展示交互入口</span><button data-close class="solid">关闭</button>');
+$('#repo-menu').onclick=e=>{menu(e.currentTarget,'<div class="mlab">当前仓库</div><button id="m-branch">'+I('branch')+'分支与引用</button><button id="m-compare">'+I('compare')+'比较版本</button><div class="msep"></div><button id="m-migrate">'+I('arrow')+'SVN 迁移到 Git</button><button id="m-about">'+I('tools')+'关于这份设计稿</button>');on('#m-branch',branches);on('#m-compare',compare);on('#m-migrate',()=>{s.mig=1;migration()});on('#m-about',about)};
+$('#proj-menu').onclick=e=>{menu(e.currentTarget,'<div class="mlab">RepHub / 当前项目</div><button id="p-open">'+I('folder')+'打开本地仓库…</button><button id="p-clone">'+I('down')+'克隆 Git / 检出 SVN…</button><div class="msep"></div><button id="p-info">'+I('repo')+'项目与绑定信息</button>');on('#p-open',()=>{closeMenu();toast('示例入口：正式应用调用 macOS 文件选择器')});on('#p-clone',()=>{closeMenu();toast('示例入口：Git 克隆 / SVN 检出保持独立能力')});on('#p-info',()=>dialog('项目与绑定','来源切换仅用于演示，不会新增真实仓库绑定。','<div class="fact"><span>项目</span><b>RepHub</b></div><div class="fact"><span>当前示例类型</span><span>'+E(s.source)+'</span></div><p class="hint" style="margin-top:12px">已有双绑定可分别提交到 Git 与 SVN，并按目标保存结果；初始化只能单选一种版本控制方式。</p>','<button data-close class="solid">完成</button>'))};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDialog();closeMenu()}if(e.key==='Tab'&&$('.dialog')){const n=[...$('.dialog').querySelectorAll('button:not(:disabled),input,select,textarea,a[href]')];const f=n[0],l=n[n.length-1];if(e.shiftKey&&document.activeElement===f){e.preventDefault();l.focus()}else if(!e.shiftKey&&document.activeElement===l){e.preventDefault();f.focus()}}});
+render();
+</script>
+</body>
+</html>
